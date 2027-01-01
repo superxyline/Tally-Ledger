@@ -6,7 +6,7 @@
 
 ## NotificationParser.kt
 
-- **原文件路径**: `app/src/main/java/com/inkqilin/ledger/service/NotificationParser.kt`
+- **原文件路径**: `app/src/main/java/com/superxyline/tally/service/NotificationParser.kt`
 - **拆分日期**: 2026-09-29
 - **原大小**: 20.6KB / 414 行
 
@@ -25,8 +25,8 @@
 
 ### 包结构调整
 
-- 新增包 `com.inkqilin.ledger.service.parser`
-- 删除 `com.inkqilin.ledger.service.NotificationParser`
+- 新增包 `com.superxyline.tally.service.parser`
+- 删除 `com.superxyline.tally.service.NotificationParser`
 - 调用点 `NotificationCaptureService` 改为 `service.parser.NotificationParser.Parse(...)`
 
 ### 验证
@@ -38,7 +38,7 @@
 
 ## HomeScreen.kt
 
-- **原文件路径**: `app/src/main/java/com/inkqilin/ledger/ui/screens/HomeScreen.kt`
+- **原文件路径**: `app/src/main/java/com/superxyline/tally/ui/screens/HomeScreen.kt`
 - **拆分日期**: 2026-09-29
 - **原大小**: 82.5KB / 1771 行
 
@@ -69,7 +69,7 @@
 
 ## CycleBillScreen.kt
 
-- **原文件路径**: `app/src/main/java/com/inkqilin/ledger/ui/screens/CycleBillScreen.kt`
+- **原文件路径**: `app/src/main/java/com/superxyline/tally/ui/screens/CycleBillScreen.kt`
 - **拆分日期**: 2026-09-29
 - **原大小**: 48.2KB / 967 行
 
@@ -97,7 +97,7 @@
 
 ## AssetManagementScreen.kt
 
-- **原文件路径**: `app/src/main/java/com/inkqilin/ledger/ui/screens/AssetManagementScreen.kt`
+- **原文件路径**: `app/src/main/java/com/superxyline/tally/ui/screens/AssetManagementScreen.kt`
 - **拆分日期**: 2026-09-29
 - **原大小**: 49.5KB / 1155 行
 
@@ -122,7 +122,7 @@
 
 ## CloudBackupScreen.kt
 
-- **原文件路径**: `app/src/main/java/com/inkqilin/ledger/ui/screens/CloudBackupScreen.kt`
+- **原文件路径**: `app/src/main/java/com/superxyline/tally/ui/screens/CloudBackupScreen.kt`
 - **拆分日期**: 2026-09-29
 - **原大小**: 47.7KB / 1108 行
 
@@ -146,7 +146,7 @@
 
 ## MainScreen.kt
 
-- **原文件路径**: `app/src/main/java/com/inkqilin/ledger/ui/screens/MainScreen.kt`
+- **原文件路径**: `app/src/main/java/com/superxyline/tally/ui/screens/MainScreen.kt`
 - **拆分日期**: 2026-09-29
 - **原大小**: 54.6KB / 1090 行
 
@@ -170,7 +170,7 @@
 
 ## StatisticsScreen.kt
 
-- **原文件路径**: `app/src/main/java/com/inkqilin/ledger/ui/screens/StatisticsScreen.kt`
+- **原文件路径**: `app/src/main/java/com/superxyline/tally/ui/screens/StatisticsScreen.kt`
 - **拆分日期**: 2026-09-29
 - **原大小**: 89.3KB / 1838 行
 

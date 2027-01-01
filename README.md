@@ -1,13 +1,26 @@
 <p align="center">
-  <img src="README_FILES/logo.png" width="128" alt="墨麒麟记账应用图标">
+  <img src="README_FILES/logo.png" width="128" alt="专注记账应用图标">
 </p>
 
-<h1 align="center">墨麒麟记账 · InkQilin Ledger</h1>
+<h1 align="center">专注记账 · Tally Ledger</h1>
 
 <p align="center">
   <strong>把账记清楚，把数据留在自己手里。</strong><br>
   一款本地优先的 Android 开源记账与资产管理应用
 </p>
+
+> **来源与致谢**：本项目 fork 自 [Murchey/inkqilin-ledger](https://github.com/Murchey/inkqilin-ledger)（墨麒麟记账 · InkQilin Ledger），感谢原作者 Murchey 及上游贡献者的开源工作。上游项目的版权归原作者所有；本项目是遵循 [GNU GPL-3.0](LICENSE) 的衍生作品，所有修改同样以 GPL-3.0 许可证发布，完整源码公开于 [superxyline/Tally-Ledger](https://github.com/superxyline/Tally-Ledger)。依据 GPL-3.0，你可以自由使用、修改和再分发，但需保留相同的许可证与版权声明。
+>
+> **本 Fork 改动（v0.1.0）**：
+> - 应用更名为「专注记账」，包名改为 `com.superxyline.tally`，设计并启用新的应用图标
+> - 新增通知栏「快捷记账」快捷开关：点按读取当前支付/账单页面并弹出底部快捷记账弹窗，可预填金额、商户、分类与时间
+> - 移除原通知监听自动记账功能
+> - 扩充默认分类（餐饮、交通、购物、日用、服饰、居住、水电煤、通讯、娱乐、旅行、医疗、教育、运动、美容、宠物、数码、保险、育儿、会员订阅、其他；收入：工资、奖金、兼职、理财、报销、红包、退款、其他）及常用备注预设
+> - 默认币种在人民币、美元基础上新增港币、日元、欧元、英镑、澳元、加元、新加坡元、韩元、泰铢、马来西亚林吉特、新西兰元、瑞士法郎、澳门元、新台币
+> - 银行账户品牌扩充至 38 个（补全全国性银行），并新增花呗、微信分付、京东白条、抖音月付、美团月付、快手月付等平台月付/信用付品牌
+> - 更新检测只使用本项目 GitHub 仓库，移除 Gitee 更新源
+>
+> 下文的基础功能介绍仍来自上游。
 
 <p align="center">
   <a href="#下载安装">下载安装</a> ·
@@ -19,13 +32,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Murchey/inkqilin-ledger/releases"><img src="https://img.shields.io/github/v/release/Murchey/inkqilin-ledger?style=flat-square&label=release" alt="GitHub Release"></a>
+  <a href="https://github.com/superxyline/Tally-Ledger/releases"><img src="https://img.shields.io/github/v/release/superxyline/Tally-Ledger?style=flat-square&label=release" alt="GitHub Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License: GPL-3.0"></a>
   <a href="#环境要求"><img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+"></a>
   <a href="#技术栈"><img src="https://img.shields.io/badge/Kotlin-1.9.22-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin 1.9.22"></a>
 </p>
 
-墨麒麟记账（InkQilin Ledger）是一款开源的 Android 个人记账应用，使用 Kotlin、Jetpack Compose 与 Material 3 构建。它把日常收支、银行卡与资产、预算、周期账单、统计、人情账本和记账相册放在同一本账里，并可按需启用通知自动记账、AI 收支分析与 OCR 批量识别。
+专注记账（Tally Ledger，fork 自墨麒麟记账 · InkQilin Ledger）是一款开源的 Android 个人记账应用，使用 Kotlin、Jetpack Compose 与 Material 3 构建。它把日常收支、银行卡与资产、预算、周期账单、统计、人情账本和记账相册放在同一本账里，并可按需启用通知栏快捷记账、AI 收支分析与 OCR 批量识别。
 
 项目坚持**本地优先**：没有账号体系、广告 SDK 或统计埋点，账本数据默认只保存在本机。基础版模式下，AI 不会参与账本流程；AI、OCR、云备份等联网能力只在你自行配置并主动触发时才会使用你指定的服务。
 
@@ -33,12 +46,10 @@
 
 ## 下载安装
 
-- [GitHub Releases](https://github.com/Murchey/inkqilin-ledger/releases)
-- [Gitee Releases](https://gitee.com/Murchey/inkqinlin-ledger/releases)（镜像，可能滞后；最新版本以 GitHub 为准）
+- [GitHub Releases](https://github.com/superxyline/Tally-Ledger/releases)（本项目唯一发布渠道）
+- 当前版本：**v0.1.0**，Release 资产为 `Tally-ledgerV0.1.0.apk`，最低支持 **Android 8.0（API 26）**
 
-GitHub Release 资产包含 `InkQilin-ledgerV<版本>.apk` 与 `SHA256SUMS`；最低支持 **Android 8.0（API 26）**。
-
-> **签名与覆盖安装**：发布工作流默认构建非 debuggable 的 **release** 包（也支持 debug 构建），均使用仓库内**公开的 debug 签名**。任何人都能生成同签名安装包，请从官方 Release 下载并核对 `SHA256SUMS`。若设备上已有其它签名的安装包，覆盖前请先备份；签名不一致时 Android 会要求卸载，而卸载会清除应用数据。详见[发布说明](.github/RELEASING.md)。
+> **签名与覆盖安装**：发布包使用仓库内**公开的 debug 签名**（`signing/public-debug.keystore`）。任何人都能生成同签名安装包，请从本项目官方 Release 下载。若设备上已安装其它签名的安装包，覆盖前请先备份数据；签名不一致时 Android 会要求卸载，而卸载会清除应用内数据。
 
 ## 界面预览
 
@@ -58,7 +69,7 @@ GitHub Release 资产包含 `InkQilin-ledgerV<版本>.apk` 与 `SHA256SUMS`；�
 
 ### 记账、预算与首页
 
-- **记一笔与账户联动**：支持支出、收入、还款/转账；还款/转账可选择转出与转入账户，支付账户与银行卡/钱包余额联动，通知自动记账也可指定入账账户。
+- **记一笔与账户联动**：支持支出、收入、还款/转账；还款/转账可选择转出与转入账户，支付账户与银行卡/钱包余额联动。
 - **金额键盘**：支持 `+`、`−`、`×`、`÷` 和括号（如 `(20+5)×2`），输入时实时显示结果。
 - **首页与预算**：月度收入、支出与结余，支持年月切换；银行卡卡片上下翻阅、本月预算进度与超支提示、近 7 日趋势。
 - **账单与配置**：按关键词搜索，左滑编辑/删除并保留浏览位置；支持自定义记账月起始日与可选多币种（不做自动汇率换算）。
@@ -75,11 +86,10 @@ GitHub Release 资产包含 `InkQilin-ledgerV<版本>.apk` 与 `SHA256SUMS`；�
 - **AI 收支分析**（智能版）：按所选周期生成财务评分与消费提示；运行前二次确认，且只发送按币种汇总的金额、笔数和分类合计，不发送原始账单、备注、账户名或联系人。
 - **AI 与 OCR**：收支分析和 OCR 可分别配置 API 地址、模型和 Key，支持 OpenAI Chat Completions、OpenAI Responses、Anthropic Messages；OCR 可从图片或记账相册批量识别，结果可逐条编辑后导入。
 
-### 自动记账与分类
+### 快捷记账与分类
 
-- **通知自动记账**：授权通知使用权后，解析支付宝、微信支付、云闪付等支付通知并写入本地账本，支持去重；可为不同来源指定入账账户。
-- **过滤与分类**：忽略广告、营销、优惠券等非交易通知与 0 元通知；内置 50+ 中文关键词分类规则，支持自定义，备注也参与分类。
-- **兼容环境**：在鸿蒙卓易通等兼容环境中可关闭自动记账；通知监听权限可随时在系统设置中撤销。
+- **通知栏快捷开关**：将「快捷记账」磁贴添加到通知栏快捷设置后，在支付/账单页面点按即可从底部弹出快捷记账弹窗；开启屏幕读取权限后会自动识别当前页面的金额、商户、时间与分类并预填，稍作修改即可保存。
+- **分类**：内置餐饮、交通、购物、日用、服饰、居住、医疗、教育、娱乐等常用支出分类，以及工资、奖金、兼职、理财、红包、报销等收入分类，支持自定义关键词分类规则，备注也参与分类。
 
 ### 人情账本与记账相册
 
@@ -95,10 +105,10 @@ GitHub Release 资产包含 `InkQilin-ledgerV<版本>.apk` 与 `SHA256SUMS`；�
 
 ### 个性化、工具与桌面
 
-- **基础版 / 智能版**：基础版不显示智能分析入口；智能版开放 AI 分析入口；人情账本、记账相册、OCR、多币种与自动记账可按需开关。
+- **基础版 / 智能版**：基础版不显示智能分析入口；智能版开放 AI 分析入口；人情账本、记账相册、OCR、多币种可按需开关。
 - **外观**：浅色、深色或跟随系统；可自定义主题色、收入/支出颜色、首页背景与透明度、主币种卡片颜色。
 - **小组件与计算器**：记账概览、快捷记账与多功能计算器三个小组件，切换深浅色后同步刷新；内置复利、个税、储蓄目标、分期真实年化（APR）与定投计算器。
-- **更新检测**：启动时自动检查（可关闭）或手动检查；可配置 Gitee 检测仓库、GitHub 下载仓库和代理源。
+- **更新检测**：仅使用本项目 GitHub 仓库 [superxyline/Tally-Ledger](https://github.com/superxyline/Tally-Ledger) 的 Releases 检查与下载更新，支持 GitHub 直连或代理源；可在设置中开启自动检查、修改更新仓库或手动检查。
 
 ## 技术栈
 
@@ -114,8 +124,8 @@ Kotlin 1.9.22 · Jetpack Compose / Material 3 · Room 2.6.1 · DataStore · Navi
 ## 快速开始
 
 ~~~bash
-git clone https://github.com/Murchey/inkqilin-ledger.git
-cd inkqilin-ledger
+git clone https://github.com/superxyline/Tally-Ledger.git
+cd Tally-Ledger
 
 # 运行单元测试
 ./gradlew testDebugUnitTest
@@ -140,41 +150,29 @@ Windows 下请将 `./gradlew` 换为 `.\gradlew.bat`，也可以直接用 Androi
 
 ## 参与贡献
 
-欢迎提交 Bug 反馈、功能建议、文档修正和代码 PR。代码类贡献请遵循 **先 Issue，再签名提交 PR**；完整的贡献流程、签名配置与代码约定见 [CONTRIBUTING.md](CONTRIBUTING.md)（英文：[CONTRIBUTING_EN.md](CONTRIBUTING_EN.md)）。Gitee 仅作代码镜像，Issue 请使用 GitHub。
+欢迎提交 Issue、Bug 反馈、功能建议和 Pull Request 到本项目 GitHub 仓库。
 
-1. 先搜索或新建 Issue；较大的功能、数据结构或行为变更请先确认方向。反馈时提供应用版本、设备/系统版本与复现步骤，并隐去真实姓名、卡号、金额等敏感信息。
-2. Fork 后从 `upstream/main` 创建改动分支（如 `fix/issue-123`），一个 PR 聚焦一件事。
-3. 每个提交同时要求 DCO 签署与 GPG/SSH 密码学签名，使用 `git commit -s -S`；amend 或 rebase 后请重新签名。
-4. 推送分支后向 `main` 提交 PR，并用 `Closes #<Issue 编号>` 关联 Issue。合并前请通过 `./gradlew testDebugUnitTest` 与 `./gradlew assembleDebug`；涉及界面或交互的改动附截图/录屏；不要提交 API Key、签名私钥、真实账单或联系人。
-
-~~~bash
-git commit -s -S -m "fix: 修复编辑账单后返回月份错误"
-~~~
+1. 提交前先搜索现有 Issue；较大的功能、数据结构或行为变更建议先开 Issue 确认方向。反馈时请提供应用版本、设备/系统版本与复现步骤，并隐去真实姓名、卡号、金额等敏感信息。
+2. Fork 本仓库并从 `main` 创建改动分支，一个 PR 聚焦一件事。
+3. 合并前请通过 `./gradlew testDebugUnitTest` 与 `./gradlew assembleDebug`；涉及界面或交互的改动请附截图/录屏；不要提交 API Key、签名私钥、真实账单或联系人。
+4. 通用问题也欢迎反馈给上游项目 [Murchey/inkqilin-ledger](https://github.com/Murchey/inkqilin-ledger)。
 
 ## 隐私与数据安全
 
 - **本地优先**：没有账号、广告 SDK 或统计埋点；账本、人情、资产、分类、设置和相册默认保存在应用私有目录，基础版模式下账本数据不离开本机。
 - **可选网络**：版本更新检测可以关闭；AI 分析、OCR 与 COS/WebDAV 备份仅在你主动配置并触发时使用你指定的服务，开发者服务器不保存你的账本和密钥。
-- **权限与数据边界**：相机/存储用于拍照、选图和导入导出；通知监听用于自动记账，可随时撤销；AI 分析只发送按币种汇总的数据（不发送原始账单和备注），OCR 发送你选择的图片，备份可选 AES-256-GCM 加密且恢复前保留安全副本。
-- **删除与反馈**：账单硬删除并启用 SQLite `secure_delete`；本地备份删除前覆写内容，云端备份删除后校验对象不存在。完整政策以应用内 **设置 → 关于 → 隐私政策** 为准，源码见 [PrivacyPolicy.kt](app/src/main/java/com/inkqilin/ledger/ui/screens/PrivacyPolicy.kt)。安全问题请通过 GitHub 私密漏洞报告反馈，不要在公开 Issue 中附上敏感数据或可用利用细节。
+- **权限与数据边界**：相机/存储用于拍照、选图和导入导出；无障碍权限（可选）仅用于快捷记账读取当前支付页面文本，可随时撤销；AI 分析只发送按币种汇总的数据（不发送原始账单和备注），OCR 发送你选择的图片，备份可选 AES-256-GCM 加密且恢复前保留安全副本。
+- **删除与反馈**：账单硬删除并启用 SQLite `secure_delete`；本地备份删除前覆写内容，云端备份删除后校验对象不存在。完整政策以应用内 **设置 → 关于 → 隐私政策** 为准，源码见 [PrivacyPolicy.kt](app/src/main/java/com/superxyline/tally/ui/screens/PrivacyPolicy.kt)。安全问题请通过 GitHub 私密漏洞报告反馈，不要在公开 Issue 中附上敏感数据或可用利用细节。
 
 ## 近期更新
 
-- **V1.8.1**：账单导入会跳过支付宝 `交易状态` 为「交易关闭」、微信 `当前状态` 为「已全额退款」的记录，不再导入已全额退款的支出。
-- **V1.8.0**：Liquid Ink 2.0 界面焕新、银行卡 2.0、AI × OCR、备份升级、性能优化等。完整记录见 [Releases](https://github.com/Murchey/inkqilin-ledger/releases)。
+- **v0.1.0（2027-01-01）**：本项目首次开源发布。基于上游 fork 并二次开发：应用更名「专注记账」与全新图标、通知栏快捷记账开关、移除自动记账、扩充默认分类与常用备注、扩充币种、补全银行与平台月付品牌、更新源改为仅本项目 GitHub 仓库。
+- 上游历史版本（V1.8.x 等）记录见 [上游 Releases](https://github.com/Murchey/inkqilin-ledger/releases)。
 
 ## 支持项目
 
-如果这个项目对你有帮助，欢迎点个 Star 支持一下。
-
-[![GitHub Stars](https://img.shields.io/github/stars/Murchey/inkqilin-ledger?style=social)](https://github.com/Murchey/inkqilin-ledger/stargazers)
-
-### 赞赏
-
-**赞赏完全自愿，是对作者持续开发的鼓励，不构成购买服务，也不代表对功能或交付的任何承诺。**
-
-<img src="README_FILES/BUY_ME_A_COFFEE.jpg" width="216" alt="微信赞赏码">
+如果这个项目对你有帮助，欢迎给 [superxyline/Tally-Ledger](https://github.com/superxyline/Tally-Ledger) 点个 Star。也请感谢并支持上游原作者的项目：[Murchey/inkqilin-ledger](https://github.com/Murchey/inkqilin-ledger)。
 
 ## 许可证
 
-本项目采用 [GNU General Public License v3.0](LICENSE) 许可证。
+本项目采用 [GNU General Public License v3.0](LICENSE) 许可证，与上游项目 [Murchey/inkqilin-ledger](https://github.com/Murchey/inkqilin-ledger) 保持一致。你可以依 GPL-3.0 自由使用、修改、分发本软件；分发衍生作品时须保留 GPL-3.0 许可证、版权声明及对应源码。上游项目版权归原作者所有，本项目的修改部分同样以 GPL-3.0 授权。

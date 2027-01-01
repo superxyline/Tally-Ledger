@@ -18,17 +18,52 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:networkSecurityConfig="@xml/network_security_config"
-        android:theme="@style/Theme.InkQilinLedger">
+        android:theme="@style/Theme.TallyLedger">
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
-            android:theme="@style/Theme.InkQilinLedger">
+            android:theme="@style/Theme.TallyLedger">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".quickrecord.QuickRecordActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/Theme.QuickRecord"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- 通知栏快捷设置磁贴：快捷记账 -->
+        <service
+            android:name=".quickrecord.QuickRecordTileService"
+            android:label="@string/quick_record_tile_label"
+            android:icon="@drawable/ic_tile_quick_record"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- 可选：读取当前支付/账单页面的文本，用于快捷记账预填 -->
+        <service
+            android:name=".quickrecord.ScreenReadAccessibilityService"
+            android:label="@string/quick_record_accessibility_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/quick_record_accessibility" />
+        </service>
 
         <!-- 桌面小部件 -->
         <receiver
@@ -72,7 +107,7 @@
             android:name=".widget.WidgetClickReceiver"
             android:exported="false">
             <intent-filter>
-                <action android:name="com.inkqilin.ledger.widget.REFRESH" />
+                <action android:name="com.superxyline.tally.widget.REFRESH" />
             </intent-filter>
         </receiver>
 
@@ -87,16 +122,6 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
-
-        <service
-            android:name=".service.NotificationCaptureService"
-            android:label="@string/app_name"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
 
         <receiver
             android:name=".util.CycleBillBroadcastReceiver"

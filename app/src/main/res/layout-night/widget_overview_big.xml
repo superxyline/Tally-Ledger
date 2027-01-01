@@ -18,7 +18,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="墨麒麟记账"
+            android:text="专注记账"
             android:textColor="#FF9B9BA3"
             android:textSize="11sp" />
 

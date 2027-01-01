@@ -4,10 +4,43 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- 账本投影 -->
     <path
-        android:fillColor="#1A1A1A"
-        android:pathData="M0,0h108v108h-108z" />
+        android:fillColor="#2E000000"
+        android:pathData="M37,25 H63 C68.52,25 73,29.48 73,35 V79 C73,84.52 68.52,89 63,89 H37 C31.48,89 27,84.52 27,79 V35 C27,29.48 31.48,25 37,25 Z" />
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M30,30h48v48h-48z" />
+        android:fillColor="#33000000"
+        android:pathData="M72,57 m-16,0 a16,16 0 1,1 32,0 a16,16 0 1,1 -32,0" />
+    <!-- 白色账本页 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M35,22 H63 A10,10 0 0 1 73,32 V76 A10,10 0 0 1 63,86 H35 A10,10 0 0 1 25,76 V32 A10,10 0 0 1 35,22 Z" />
+    <!-- 薄荷色书脊 -->
+    <path
+        android:fillColor="#FFDDF4EC"
+        android:pathData="M35,22 H34 C29.03,22 25,26.03 25,31 V77 C25,81.97 29.03,86 34,86 H35 Z" />
+    <!-- 账目行 -->
+    <path
+        android:fillColor="#FF119E7B"
+        android:pathData="M39.5,35.6 a1.9,1.9 0 1,1 0,3.8 a1.9,1.9 0 1,1 0,-3.8 z M39.5,46.6 a1.9,1.9 0 1,1 0,3.8 a1.9,1.9 0 1,1 0,-3.8 z M39.5,57.6 a1.9,1.9 0 1,1 0,3.8 a1.9,1.9 0 1,1 0,-3.8 z M39.5,68.6 a1.9,1.9 0 1,1 0,3.8 a1.9,1.9 0 1,1 0,-3.8 z" />
+    <path
+        android:strokeColor="#FF0C6E57"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:pathData="M46,37.5 H63 M46,48.5 H63 M46,59.5 H60 M46,70.5 H53" />
+    <!-- 金币 -->
+    <path
+        android:fillColor="#FFFFC53D"
+        android:pathData="M71,55 a16,16 0 1,1 0,32 a16,16 0 1,1 0,-32 z" />
+    <path
+        android:strokeColor="#FFFFE6A3"
+        android:strokeWidth="1.6"
+        android:pathData="M71,57.8 a13.2,13.2 0 1,1 0,26.4 a13.2,13.2 0 1,1 0,-26.4 z" />
+    <!-- ¥ 符号 -->
+    <path
+        android:strokeColor="#FF065040"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M64.8,63.8 L71,71.4 L77.2,63.8 M71,71.4 V80.6 M65.7,75.4 H76.3 M65.7,80 H76.3" />
 </vector>

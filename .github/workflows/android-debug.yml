@@ -182,7 +182,7 @@ jobs:
           else
             apk_src="app/build/outputs/apk/debug/app-debug.apk"
           fi
-          apk_name="InkQilin-ledgerV${APP_VERSION_NAME}.apk"
+          apk_name="Tally-ledgerV${APP_VERSION_NAME}.apk"
           test -f "$apk_src"
           mkdir -p release-apk
           cp "$apk_src" "release-apk/${apk_name}"
@@ -195,7 +195,7 @@ jobs:
           BUILD_TYPE: ${{ steps.version.outputs.build_type }}
         run: |
           set -euo pipefail
-          apk="release-apk/InkQilin-ledgerV${APP_VERSION_NAME}.apk"
+          apk="release-apk/Tally-ledgerV${APP_VERSION_NAME}.apk"
           sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK environment is missing}}"
           apksigner="${sdk_root}/build-tools/34.0.0/apksigner"
           aapt="${sdk_root}/build-tools/34.0.0/aapt"
@@ -240,7 +240,7 @@ jobs:
             echo "- versionName: \`${APP_VERSION_NAME}\`"
             echo "- versionCode: \`${APP_VERSION_CODE}\`"
             echo "- 证书 SHA-256: \`${EXPECTED_CERT_SHA256}\`"
-            echo "- APK: \`InkQilin-ledgerV${APP_VERSION_NAME}.apk\`"
+            echo "- APK: \`Tally-ledgerV${APP_VERSION_NAME}.apk\`"
             echo
             echo '```text'
             echo "$certs"
@@ -301,7 +301,7 @@ jobs:
           VERSION_NAME: ${{ needs.build.outputs.version_name }}
         run: |
           set -euo pipefail
-          test -f "release-apk/InkQilin-ledgerV${VERSION_NAME}.apk"
+          test -f "release-apk/Tally-ledgerV${VERSION_NAME}.apk"
           (cd release-apk && sha256sum -c SHA256SUMS)
           cat release-apk/SHA256SUMS
 
@@ -317,7 +317,7 @@ jobs:
           BUILD_TYPE: ${{ needs.build.outputs.build_type }}
         run: |
           set -euo pipefail
-          apk="release-apk/InkQilin-ledgerV${VERSION_NAME}.apk"
+          apk="release-apk/Tally-ledgerV${VERSION_NAME}.apk"
           if [[ "$BUILD_TYPE" == "release" ]]; then
             variant_label="Release 版"
             variant_note="本 Release 由 GitHub Actions 自动构建，产物为 **release APK**（非 debuggable，使用仓库公开 debug 签名）。"
@@ -341,7 +341,7 @@ jobs:
             echo
             echo "### 下载"
             echo
-            echo "- \`InkQilin-ledgerV${VERSION_NAME}.apk\`"
+            echo "- \`Tally-ledgerV${VERSION_NAME}.apk\`"
             echo "- \`SHA256SUMS\`（执行 \`sha256sum -c SHA256SUMS\` 校验）"
             echo
             echo "Debug 签名密钥是公开的（\`signing/public-debug.keystore\`），任何人都可以构造相同签名的安装包；请仅从本仓库 Release 下载并核对校验和。"

@@ -30,7 +30,7 @@ if not exist "%APK_SRC%" (
 
 if not exist "%DIST_DIR%" mkdir "%DIST_DIR%"
 
-set "APK_DST=%DIST_DIR%\InkQilin-ledgerV%APP_VERSION%.apk"
+set "APK_DST=%DIST_DIR%\Tally-ledgerV%APP_VERSION%.apk"
 copy /y "%APK_SRC%" "%APK_DST%" >nul
 if errorlevel 1 (
     echo [ERROR] Failed to copy APK to %APK_DST%

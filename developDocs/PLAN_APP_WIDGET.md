@@ -247,8 +247,8 @@ object WidgetUpdater {
 #### 4.3.4 `WidgetClickReceiver`（点击/刷新统一转发）
 
 ```kotlin
-const val ACTION_WIDGET_NAV     = "com.inkqilin.ledger.widget.NAV"
-const val ACTION_WIDGET_REFRESH = "com.inkqilin.ledger.widget.REFRESH"
+const val ACTION_WIDGET_NAV     = "com.superxyline.tally.widget.NAV"
+const val ACTION_WIDGET_REFRESH = "com.superxyline.tally.widget.REFRESH"
 const val EXTRA_NAV_TARGET      = "nav_target"       // 见 2.2 路由映射表
 ```
 

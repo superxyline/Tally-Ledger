@@ -1,0 +1,913 @@
+package com.superxyline.tally.ui.screens
+
+import android.content.Context
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.width
+import com.superxyline.tally.data.AssetFlow
+import com.superxyline.tally.data.AssetFlowType
+import com.superxyline.tally.data.Transaction
+import com.superxyline.tally.data.TransactionType
+import com.superxyline.tally.data.UserAsset
+import com.superxyline.tally.ui.BillImportState
+import com.superxyline.tally.ui.BillParseState
+import com.superxyline.tally.ui.ResolveAssetFlowType
+import com.superxyline.tally.ui.ResolveUserAssetType
+import com.superxyline.tally.ui.TransactionViewModel
+import com.superxyline.tally.ui.component.LiquidCard
+import com.superxyline.tally.ui.component.LiquidMaterial
+import com.superxyline.tally.ui.component.LiquidSize
+import com.superxyline.tally.ui.motion.pressScale
+import com.superxyline.tally.ui.theme.LiquidColors
+import com.superxyline.tally.ui.theme.LiquidRadius
+import com.superxyline.tally.ui.theme.LiquidSpace
+import com.superxyline.tally.ui.theme.LiquidType
+import com.superxyline.tally.ui.theme.tabularNumbers
+import com.superxyline.tally.util.BillImporter
+import java.util.*
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BillImportScreen(
+    viewModel: TransactionViewModel,
+    onBack: () -> Unit,
+    // 顶栏返回由 MainScreen 的 IconButton 经该状态下发；为 null 时退化为 MainScreen 默认 popBackStack。
+    customBackAction: MutableState<(() -> Unit)?>? = null
+) {
+    val context = LocalContext.current
+    val existingCategories by viewModel.allCategories.collectAsState(initial = emptyList())
+    // Liquid Ink 视觉：页面底由 MainScreen 的全局 LiquidBackdrop 提供，本页不再重复铺底；
+    // 颜色一律走 palette / MaterialTheme.colorScheme，字阶一律 LiquidType，卡片一律 LiquidCard。
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val palette = LiquidColors.of(isDark)
+    val scheme = MaterialTheme.colorScheme
+
+    var showFormatDialog by remember { mutableStateOf(true) }
+    var selectedFormat by remember { mutableStateOf<String?>(null) }
+
+    // 解析状态与预览数据由 ViewModel 持有：旋转 / Activity 重建后从同一份状态继续渲染，
+    // 解析协程也不会因为屏幕销毁而被取消。本页不再用 remember 保存 parsedBills/Assets/Flows。
+    val parseState by viewModel.billParseState.collectAsState()
+    val isParsing = parseState is BillParseState.Parsing
+    val parsed = parseState as? BillParseState.Parsed
+    val parsedBills = parsed?.bills ?: emptyList()
+    val parsedAssets = parsed?.assets ?: emptyList()
+    val parsedFlows = parsed?.flows ?: emptyList()
+
+    // 本APP格式本身就支持资产/流转，因此三种记录分别计数：任何一类非空都可以独立预览与导入，
+    // 不再用“账单为空”把资产/流转一起挡掉（历史导出里账单可能为空而资产/流转有数据）。
+    val parsedBillCount = parsedBills.size
+    val parsedAssetCount = parsedAssets.size
+    val parsedFlowCount = parsedFlows.size
+    val parsedBanks = parsed?.bankAccounts.orEmpty()
+    val parsedCategories = parsed?.categories.orEmpty()
+    val parsedTotal = parsedBillCount + parsedAssetCount + parsedFlowCount + parsedBanks.size + parsedCategories.size
+
+    // 导入状态由 ViewModel 持有（viewModelScope）：旋转屏幕 / Activity 重建后继续显示同一进度，
+    // 且本页只观察不触发，重建不会重新启动导入。门闩同样在 ViewModel，重复 start 无操作。
+    val importState by viewModel.billImportState.collectAsState()
+    val importRunning = importState is BillImportState.Running
+    // 非 null = 导入中断，可能已部分落库：界面必须明示“未回滚”，且不提供本页重试。
+    val failureText = (importState as? BillImportState.Failed)?.text
+    // 写入期拦截系统/顶栏返回：中途退出会让“已写入/未写入”无法对账。
+    val importBackBlocked = importRunning
+
+    // 写入期间吞掉系统返回。
+    BackHandler(enabled = importBackBlocked) { }
+
+    // 顶栏返回同样在写入期间被消费；空闲或中断态正常返回（中断态需要用户退出核对）。
+    val latestOnBack by rememberUpdatedState(onBack)
+    val latestBackBlocked by rememberUpdatedState(importBackBlocked)
+    DisposableEffect(customBackAction) {
+        customBackAction?.value = { if (!latestBackBlocked) latestOnBack() }
+        onDispose { customBackAction?.value = null }
+    }
+
+    // 只有真正的新一次进入（而不是旋转重建）才允许清掉上一次导入的完成态。
+    // rememberSaveable 的值在配置变更后被恢复为 true，因此旋转不会走到重置分支，
+    // Done 仍会由下面的效应消费并导航；重新进入本页时则复位为 Idle，可以导入下一批。
+    var importSessionStarted by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!importSessionStarted) {
+            importSessionStarted = true
+            viewModel.onBillImportScreenEntered()
+        }
+    }
+
+    // 完成态只消费一次：旋转重建会重新订阅同一 Done 状态，但消费标志在 ViewModel，
+    // 所以第二次不会再触发返回（否则会连退两页）。
+    LaunchedEffect(importState) {
+        val done = importState as? BillImportState.Done ?: return@LaunchedEffect
+        // 第二次（旋转重建或重新进入）不再导航；重新进入的空闲复位由 BeginSession 负责。
+        if (!viewModel.consumeImportDone()) return@LaunchedEffect
+        Toast.makeText(context, done.summary, Toast.LENGTH_SHORT).show()
+        latestOnBack()
+    }
+
+    val filePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        uri?.let {
+            val format = selectedFormat ?: "app"
+            selectedFormat = null
+            // 解析在 ViewModel 作用域执行：旋转/Activity 重建不会取消，门闩会拦下重复回调。
+            viewModel.startBillParse(format, it, context)
+        }
+    }
+
+    // 空结果/解析失败沿用原有文案；消费标志在 ViewModel，旋转重建不会重复弹同一条 Toast。
+    LaunchedEffect(parseState) {
+        val notice = viewModel.consumeParseNotice() ?: return@LaunchedEffect
+        Toast.makeText(context, notice, Toast.LENGTH_LONG).show()
+    }
+
+    // Launch file picker when format is selected
+    LaunchedEffect(selectedFormat) {
+        if (selectedFormat != null) {
+            val format = selectedFormat!!
+            val mime = when (format) {
+                "alipay" -> "text/*"
+                else -> "*/*"
+            }
+            filePicker.launch(mime)
+        }
+    }
+
+    // Format picker dialog：只在 Idle（还没发起过解析）时显示。
+    // 旋转重建后 showFormatDialog 会恢复成 true，但解析/导入状态在 ViewModel 里仍然有效：
+    // 此时必须优先显示进度/失败/完成/预览，否则对话框会把仍在进行或已完成的页面盖住。
+    val importBusy = importState !is BillImportState.Idle
+    if (showFormatDialog && parseState is BillParseState.Idle && parsedTotal == 0 && !importBusy) {
+
+        AppleAlertDialog(
+            onDismissRequest = { showFormatDialog = false; onBack() },
+            title = "选择导入格式",
+            content = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "请选择要导入的账单文件格式",
+                        style = LiquidType.Caption,
+                        color = scheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    // 格式选项属于"图标类选择按钮"：一律方形（LiquidRadius.Xs）+ 品牌 14% 底，
+                    // 图标 20dp 品牌色；三处回调与原 OutlinedButton 完全一致。
+                    ImportFormatOption(
+                        icon = Icons.Default.Star,
+                        label = "本APP格式 (Excel)",
+                        onClick = {
+                            selectedFormat = "app"
+                            showFormatDialog = false
+                        }
+                    )
+                    ImportFormatOption(
+                        icon = Icons.Default.Email,
+                        label = "微信账单格式 (Excel)",
+                        onClick = {
+                            selectedFormat = "wechat"
+                            showFormatDialog = false
+                        }
+                    )
+                    ImportFormatOption(
+                        icon = Icons.Default.AccountBox,
+                        label = "支付宝账单格式 (CSV)",
+                        onClick = {
+                            selectedFormat = "alipay"
+                            showFormatDialog = false
+                        }
+                    )
+                }
+            },
+            buttons = listOf(
+                AppleDialogButton("取消", AppleDialogButtonStyle.CANCEL) {
+                    showFormatDialog = false
+                    onBack()
+                }
+            )
+        )
+    }
+
+    // 中断态：写入非事务，必须明确“已写入的数据保留、不会回滚”，并锁死本页重试入口，
+    // 否则无 UUID 的账单在重试时会被再次插入，造成重复入账。
+    if (failureText != null) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = LiquidSpace.PagePadding),
+            contentAlignment = Alignment.Center
+        ) {
+            LiquidCard(
+                modifier = Modifier.fillMaxWidth(),
+                material = LiquidMaterial.Glass,
+                size = LiquidSize.Md,
+                isDark = isDark
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    // 中断态用 error 语义色，不用品牌色：品牌色在这里会被读成“正常/进行中”。
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .background(scheme.error.copy(alpha = 0.12f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.Warning,
+                            contentDescription = null,
+                            tint = scheme.error,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(LiquidSpace.CardGap))
+                    Text("导入已中断", style = LiquidType.DisplayM, color = scheme.error)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(failureText, style = LiquidType.Body, color = scheme.onSurface)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        "页面已锁定：本次会话不能再次点击导入。请返回核对已写入的记录，确认无重复后再重新导入。",
+                        style = LiquidType.Caption,
+                        color = scheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .clip(RoundedCornerShape(LiquidRadius.Xs))
+                            .background(palette.brand.copy(alpha = 0.14f))
+                            .clickable(onClick = onBack),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("返回并核对", style = LiquidType.BarTitle, color = palette.brand)
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    // Loading state：解析中或导入中。导入进度来自 ViewModel，旋转重建后从同一份状态继续渲染。
+    val running = importState as? BillImportState.Running
+    val importDone = importState as? BillImportState.Done
+    if (isParsing || running != null || importDone != null) {
+        val fraction = running?.fraction ?: if (importDone != null) 1f else 0f
+        val message = running?.message ?: if (importDone != null) "完成" else "正在解析账单..."
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = LiquidSpace.PagePadding),
+            contentAlignment = Alignment.Center
+        ) {
+            // 进度卡：LiquidCard(Glass, Md)，进度条走品牌色，百分比等宽数字
+            LiquidCard(
+                modifier = Modifier.fillMaxWidth(),
+                material = LiquidMaterial.Glass,
+                size = LiquidSize.Md,
+                isDark = isDark
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    SettingsLeadingIcon(Icons.Default.Refresh)
+                    Spacer(modifier = Modifier.height(LiquidSpace.CardGap))
+                    Text(
+                        if (running != null || importDone != null) "正在导入" else "操作已确认",
+                        style = LiquidType.DisplayM,
+                        color = scheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        message,
+                        style = LiquidType.Body,
+                        color = scheme.onSurfaceVariant
+                    )
+                    if (running != null || importDone != null) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        LinearProgressIndicator(
+                            progress = { fraction.coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = palette.brand,
+                            trackColor = palette.brand.copy(alpha = 0.14f)
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            "${(fraction * 100).toInt()}%",
+                            style = LiquidType.Caption.tabularNumbers(),
+                            color = scheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    // Results state：账单/资产/流转任一非空即可预览与导入（资产、流转可独立成批）。
+    if (parsedTotal > 0) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = LiquidSpace.PagePadding)
+                .padding(top = 12.dp)
+        ) {
+            // 页头卡：识别结果数量 + 说明，与下方账单卡同宽同材质
+            LiquidCard(
+                modifier = Modifier.fillMaxWidth(),
+                material = LiquidMaterial.Glass,
+                size = LiquidSize.Sm,
+                isDark = isDark
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SettingsLeadingIcon(Icons.AutoMirrored.Filled.List)
+                    Spacer(modifier = Modifier.width(LiquidSpace.CardGap))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "识别结果 ($parsedTotal)",
+                            style = LiquidType.CardTitle,
+                            color = scheme.onSurface
+                        )
+                        Text(
+                            DescribeParsedCounts(parsedBillCount, parsedAssetCount, parsedFlowCount),
+                            style = LiquidType.Caption,
+                            color = scheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(LiquidSpace.CardGap))
+
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(LiquidSpace.CardGap)
+            ) {
+                if (parsedBills.isNotEmpty()) {
+                    items(parsedBills) { bill ->
+                        BillItemCard(
+                            bill = bill,
+                            existingCategories = existingCategories.map { it.name },
+                            onRemove = { viewModel.removeParsedBill(bill) },
+                            onEdit = { updated -> viewModel.updateParsedBill(bill, updated) }
+                        )
+                    }
+                }
+                // 资产/流转只读预览：这两类记录没有编辑入口（历史导入也从未支持编辑），
+                // 这里保证账单为空时它们仍能单独核对与导入。
+                if (parsedCategories.isNotEmpty()) {
+                    item { Text("自定义分类：" + parsedCategories.size + " 个", modifier = Modifier.padding(16.dp)) }
+                }
+                if (parsedBanks.isNotEmpty()) {
+                    item { Text("银行卡资料：" + parsedBanks.size + " 张", modifier = Modifier.padding(16.dp)) }
+                }
+                if (parsedAssets.isNotEmpty()) {
+                    item { ParsedSectionLabel("资产 $parsedAssetCount 项") }
+                    items(parsedAssets) { asset ->
+                        ParsedAssetCard(asset)
+                    }
+                }
+                if (parsedFlows.isNotEmpty()) {
+                    item { ParsedSectionLabel("流转 $parsedFlowCount 条") }
+                    items(parsedFlows) { flow ->
+                        ParsedFlowCard(flow)
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(LiquidSpace.CardGap))
+
+            // 底部操作：取消 = 次操作（方形品牌 chip，LiquidRadius.Xs + 品牌 14% 底）；
+            // 确认导入 = 主操作（品牌实色药丸，52dp 高 / 26dp 圆角）。回调与原来完全一致。
+            Row(
+                modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
+                horizontalArrangement = Arrangement.spacedBy(LiquidSpace.CardGap),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(52.dp)
+                        .clip(RoundedCornerShape(LiquidRadius.Xs))
+                        .background(palette.brand.copy(alpha = if (importBackBlocked) 0.06f else 0.14f))
+                        // 写入期间与系统返回、顶栏返回保持一致：不允许中途离页，否则会出现
+                        // “页面已退出、后台仍在写”的无法对账状态。失败后（importBackBlocked=false）恢复可退出。
+                        .clickable(enabled = !importBackBlocked, onClick = onBack),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "取消",
+                        style = LiquidType.BarTitle,
+                        color = palette.brand.copy(alpha = if (importBackBlocked) 0.4f else 1f)
+                    )
+                }
+                // pressScale 与 Button 共用同一个 interactionSource，按压动画才收得到事件
+                val confirmInteractionSource = remember { MutableInteractionSource() }
+                val confirmShape = remember { RoundedCornerShape(26.dp) }
+                Button(
+                    onClick = {
+                        // 门闩与执行都在 ViewModel：连点 / 重组 / 旋转后重建都不会产生第二个写入协程。
+                        viewModel.startImport(
+                            parsedBills = parsedBills,
+                            parsedAssets = parsedAssets,
+                            parsedFlows = parsedFlows,
+                            parsedBanks = parsedBanks,
+                            parsedCategories = parsedCategories,
+                        )
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(52.dp)
+                        .clip(confirmShape)
+                        .background(palette.brand)
+                        .pressScale(confirmInteractionSource),
+                    shape = confirmShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.Transparent,
+                        contentColor = palette.onBrand
+                    ),
+                    interactionSource = confirmInteractionSource,
+                    elevation = null
+                ) {
+                    Text(
+                        "确认并导入 ($parsedTotal)",
+                        style = LiquidType.BarTitle,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+        return
+    }
+
+    // Empty state：解析已结束但没有任何记录（Empty / Failed / 用户在预览里删光了账单）。
+    // 解析中、Idle 或导入忙时不显示，避免和进度/对话框抢屏。
+    val parseSettled = parseState is BillParseState.Parsed ||
+        parseState is BillParseState.Empty ||
+        parseState is BillParseState.Failed
+    if (parseSettled && !isParsing && parsedTotal == 0 && !importBusy) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = LiquidSpace.PagePadding),
+            contentAlignment = Alignment.Center
+        ) {
+            // 空态：与设置页同一套模板（38dp 品牌图标容器 + 两行文案 + 方形返回 chip）
+            LiquidCard(
+                modifier = Modifier.fillMaxWidth(),
+                material = LiquidMaterial.Glass,
+                size = LiquidSize.Md,
+                isDark = isDark
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    SettingsLeadingIcon(Icons.Default.Warning)
+                    Spacer(modifier = Modifier.height(LiquidSpace.CardGap))
+                    Text("未识别到可导入记录", style = LiquidType.CardTitle, color = scheme.onSurface)
+                    Spacer(modifier = Modifier.height(LiquidSpace.CardGap))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .clip(RoundedCornerShape(LiquidRadius.Xs))
+                            .background(palette.brand.copy(alpha = 0.14f))
+                            .clickable(onClick = onBack),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("返回", style = LiquidType.BarTitle, color = palette.brand)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun BillItemCard(
+    bill: BillImporter.ParsedBill,
+    existingCategories: List<String>,
+    onRemove: () -> Unit,
+    onEdit: (BillImporter.ParsedBill) -> Unit
+) {
+    var showEditDialog by remember { mutableStateOf(false) }
+
+    // Liquid Ink 视觉：卡片走 LiquidCard(Glass, Sm)，颜色走 palette，字阶走 LiquidType，金额等宽数字。
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val palette = LiquidColors.of(isDark)
+    val itemScheme = MaterialTheme.colorScheme
+    val tileShape = remember { RoundedCornerShape(LiquidRadius.Xs) }
+    val amountStyle = transactionAmountStyle(bill.type, palette.income, palette.expense, palette.brand, palette.brand)
+
+    LiquidCard(
+        modifier = Modifier.fillMaxWidth(),
+        material = LiquidMaterial.Glass,
+        size = LiquidSize.Sm,
+        isDark = isDark
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "${amountStyle.sign}${bill.amount}",
+                        color = amountStyle.color,
+                        style = LiquidType.BarTitle.tabularNumbers()
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    // 分类标签：方形品牌 chip（LiquidRadius.Xs + 品牌 14% 底）
+                    Box(
+                        modifier = Modifier
+                            .clip(tileShape)
+                            .background(palette.brand.copy(alpha = 0.14f))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = bill.category,
+                            style = LiquidType.Chip,
+                            color = palette.brand
+                        )
+                    }
+                }
+                // 转账在预览里显示方向：转出账户 → 转入账户。删除账户后只剩一侧时，
+                // 仍保留已存在的一侧并明确标出缺失侧，避免把单边转账误当成普通收支。
+                if (bill.type == TransactionType.TRANSFER && (bill.bankAccount != null || bill.transferToAccount != null)) {
+                    val sourceName = bill.bankAccount?.name?.takeIf { it.isNotBlank() } ?: "未记录转出账户"
+                    val targetName = bill.transferToAccount?.name?.takeIf { it.isNotBlank() } ?: "未记录转入账户"
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "$sourceName → $targetName",
+                        style = LiquidType.Caption,
+                        color = palette.brand
+                    )
+                }
+                if (bill.note.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = bill.note,
+                        style = LiquidType.Body,
+                        color = itemScheme.onSurface
+                    )
+                }
+                Text(
+                    text = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(bill.date),
+                    style = LiquidType.Caption.tabularNumbers(),
+                    color = itemScheme.onSurfaceVariant
+                )
+            }
+            // 操作：38dp 方形图标容器（品牌 14% 底），删除保留 error 语义色
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(tileShape)
+                    .background(palette.brand.copy(alpha = 0.14f))
+                    .clickable { showEditDialog = true },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Default.Create,
+                    contentDescription = "编辑",
+                    modifier = Modifier.size(18.dp),
+                    tint = palette.brand
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(tileShape)
+                    .background(itemScheme.error.copy(alpha = 0.12f))
+                    .clickable(onClick = onRemove),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Default.Delete,
+                    contentDescription = "删除",
+                    modifier = Modifier.size(18.dp),
+                    tint = itemScheme.error
+                )
+            }
+        }
+    }
+
+    if (showEditDialog) {
+        var editAmount by remember { mutableStateOf(bill.amount.toString()) }
+        var editCategory by remember { mutableStateOf(bill.category) }
+        var editNote by remember { mutableStateOf(bill.note) }
+        var editType by remember { mutableStateOf(bill.type) }
+        val categories = (existingCategories + listOf("餐饮", "交通", "购物", "娱乐", "居住", "医疗", "教育", "人情", "投资", "收入", "信用卡还款", "其他")).distinct()
+
+        // 弹窗内的视觉：输入框方角（LiquidRadius.Xs）+ 品牌焦点色；分类/类型选择按钮一律方形，不用 CircleShape。
+        val dialogPalette = LiquidColors.of(MaterialTheme.colorScheme.background.luminance() < 0.5f)
+        val dialogScheme = MaterialTheme.colorScheme
+        val xsShape = remember { RoundedCornerShape(LiquidRadius.Xs) }
+        val choiceChipColors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = dialogPalette.brand.copy(alpha = 0.14f),
+            selectedLabelColor = dialogPalette.brand,
+            labelColor = dialogScheme.onSurfaceVariant
+        )
+
+        AppleAlertDialog(
+            onDismissRequest = { showEditDialog = false },
+            title = "编辑账单",
+            content = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = editAmount,
+                        onValueChange = { editAmount = it.filter { c -> c.isDigit() || c == '.' } },
+                        label = { Text("金额", style = LiquidType.Caption) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = xsShape,
+                        textStyle = LiquidType.ListTitle.tabularNumbers(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = dialogPalette.brand,
+                            cursorColor = dialogPalette.brand,
+                            focusedLabelColor = dialogPalette.brand
+                        )
+                    )
+                    if (bill.type == TransactionType.TRANSFER) {
+                        // 转账的方向由导入文件里的账户 payload 决定，预览编辑只改金额/分类/备注，
+                        // 不把转账改成普通收支（否则转入链接会失去意义或被仓库拒绝）。
+                        Text(
+                            text = "类型：转账（编辑时保持转账）",
+                            style = LiquidType.Caption,
+                            color = dialogScheme.onSurfaceVariant
+                        )
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            // 导入预览无法选择转入账户，因此这里不提供改成转账的入口。
+                            transactionEntryTypes.filter { it.first != TransactionType.TRANSFER }.forEach { (entryType, label) ->
+                                FilterChip(
+                                    selected = editType == entryType,
+                                    onClick = { editType = entryType },
+                                    label = { Text(label, style = LiquidType.Chip) },
+                                    shape = xsShape,
+                                    colors = choiceChipColors,
+                                )
+                            }
+                        }
+                    }
+                    Text("分类", style = LiquidType.Caption, color = dialogScheme.onSurfaceVariant)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        categories.forEach { cat ->
+                            FilterChip(
+                                selected = editCategory == cat,
+                                onClick = { editCategory = cat },
+                                label = { Text(cat, style = LiquidType.Chip) },
+                                shape = xsShape,
+                                colors = choiceChipColors
+                            )
+                        }
+                    }
+                    OutlinedTextField(
+                        value = editNote,
+                        onValueChange = { editNote = it },
+                        label = { Text("备注", style = LiquidType.Caption) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = xsShape,
+                        textStyle = LiquidType.Body,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = dialogPalette.brand,
+                            cursorColor = dialogPalette.brand,
+                            focusedLabelColor = dialogPalette.brand
+                        )
+                    )
+                }
+            },
+            buttons = listOf(
+                AppleDialogButton("取消", AppleDialogButtonStyle.CANCEL) { showEditDialog = false },
+                AppleDialogButton("保存", AppleDialogButtonStyle.DEFAULT) {
+                    val amount = editAmount.toDoubleOrNull() ?: bill.amount
+                    onEdit(bill.copy(
+                        amount = amount,
+                        category = editCategory,
+                        note = editNote,
+                        // 导入的转账保持转账类型，账户链接由 copy 原样保留。
+                        type = if (bill.type == TransactionType.TRANSFER) TransactionType.TRANSFER else editType
+                    ))
+                    showEditDialog = false
+                }
+            )
+        )
+    }
+}
+
+/** 弹窗内的格式选项：方形品牌 chip（LiquidRadius.Xs + 品牌 14% 底），图标 20dp 品牌色。 */
+@Composable
+private fun ImportFormatOption(icon: ImageVector, label: String, onClick: () -> Unit) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val palette = LiquidColors.of(isDark)
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(LiquidRadius.Xs))
+            .background(palette.brand.copy(alpha = 0.14f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+            tint = palette.brand
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = label,
+            style = LiquidType.ListTitle,
+            color = scheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+
+/** 结果页头部的分项计数：只列非零项，避免“0 条流转”这类噪音。 */
+private fun DescribeParsedCounts(bills: Int, assets: Int, flows: Int): String {
+    val parts = mutableListOf<String>()
+    if (bills > 0) parts.add("账单 $bills 条")
+    if (assets > 0) parts.add("资产 $assets 项")
+    if (flows > 0) parts.add("流转 $flows 条")
+    return if (parts.isEmpty()) "请确认后点击导入" else parts.joinToString(" · ") + " · 确认后导入"
+}
+
+/** 结果列表里的小节标题：与卡片同宽，字阶 Caption，避免和卡片标题抢层级。 */
+@Composable
+private fun ParsedSectionLabel(text: String) {
+    Text(
+        text = text,
+        style = LiquidType.Caption,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 4.dp, top = 2.dp)
+    )
+}
+
+/**
+ * 资产预览卡：类型显示回退后的真实枚举标签，
+ * 历史导出里的旧标签（房产/车辆/数字资产等）也能和导入结果对上号。
+ */
+@Composable
+private fun ParsedAssetCard(asset: BillImporter.ParsedAssetData) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val palette = LiquidColors.of(isDark)
+    val scheme = MaterialTheme.colorScheme
+    val tileShape = remember { RoundedCornerShape(LiquidRadius.Xs) }
+
+    LiquidCard(
+        modifier = Modifier.fillMaxWidth(),
+        material = LiquidMaterial.Glass,
+        size = LiquidSize.Sm,
+        isDark = isDark
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = asset.assetName,
+                        style = LiquidType.BarTitle,
+                        color = scheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(tileShape)
+                            .background(palette.brand.copy(alpha = 0.14f))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = ResolveUserAssetType(asset.assetType).label,
+                            style = LiquidType.Chip,
+                            color = palette.brand
+                        )
+                    }
+                }
+                if (asset.note.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = asset.note,
+                        style = LiquidType.Body,
+                        color = scheme.onSurface
+                    )
+                }
+            }
+            Text(
+                text = "¥${amountFormat.format(asset.currentValue)}",
+                style = LiquidType.BarTitle.tabularNumbers(),
+                color = scheme.onSurface
+            )
+        }
+    }
+}
+
+/** 流转预览卡：显示变动类型与变动后价值，便于在导入前核对绑定目标。 */
+@Composable
+private fun ParsedFlowCard(flow: BillImporter.ParsedFlowData) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val palette = LiquidColors.of(isDark)
+    val scheme = MaterialTheme.colorScheme
+    val flowType = ResolveAssetFlowType(flow.flowType)
+    val dateText = remember(flow.date) {
+        java.text.SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(java.util.Date(flow.date))
+    }
+
+    LiquidCard(
+        modifier = Modifier.fillMaxWidth(),
+        material = LiquidMaterial.Glass,
+        size = LiquidSize.Sm,
+        isDark = isDark
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = flow.assetName,
+                        style = LiquidType.BarTitle,
+                        color = scheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(LiquidRadius.Xs))
+                            .background(palette.brand.copy(alpha = 0.14f))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = flowType.label,
+                            style = LiquidType.Chip,
+                            color = palette.brand
+                        )
+                    }
+                }
+                if (flow.note.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = flow.note,
+                        style = LiquidType.Body,
+                        color = scheme.onSurface
+                    )
+                }
+                Text(
+                    text = "$dateText · 变动后 ${amountFormat.format(flow.newValue)}",
+                    style = LiquidType.Caption.tabularNumbers(),
+                    color = scheme.onSurfaceVariant
+                )
+            }
+            Text(
+                text = (if (flowType == AssetFlowType.DECREASE) "-" else "+") +
+                    amountFormat.format(flow.amount),
+                style = LiquidType.BarTitle.tabularNumbers(),
+                color = if (flowType == AssetFlowType.DECREASE) palette.expense else palette.income
+            )
+        }
+    }
+}

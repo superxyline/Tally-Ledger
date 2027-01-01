@@ -32,5 +32,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "InkQilinLedger"
+rootProject.name = "TallyLedger"
 include(":app")

@@ -36,7 +36,7 @@
 
 #### 2.1 `AppUpdateChecker` — 更新检测工具类
 
-**文件位置**: `app/src/main/java/com/inkqilin/ledger/util/AppUpdateChecker.kt`
+**文件位置**: `app/src/main/java/com/superxyline/tally/util/AppUpdateChecker.kt`
 
 这是一个 Kotlin `object` 单例，负责所有与 GitHub Release 交互的逻辑：
 
@@ -88,7 +88,7 @@ data class UpdateInfo(
 
 #### 2.2 `MainActivity` — 启动入口 + 弹窗 UI
 
-**文件位置**: `app/src/main/java/com/inkqilin/ledger/MainActivity.kt`
+**文件位置**: `app/src/main/java/com/superxyline/tally/MainActivity.kt`
 
 在 App 启动时的 `setContent` Compose 入口中，集成了更新检测逻辑：
 
@@ -132,7 +132,7 @@ LaunchedEffect(checkUpdateEnabled) {
 
 #### 2.3 `ThemeManager` — 偏好持久化
 
-**文件位置**: `app/src/main/java/com/inkqilin/ledger/util/ThemeManager.kt`
+**文件位置**: `app/src/main/java/com/superxyline/tally/util/ThemeManager.kt`
 
 使用 Android Jetpack **DataStore Preferences** 存储用户偏好：
 
@@ -158,7 +158,7 @@ suspend fun setCheckUpdateEnabled(enabled: Boolean) {
 
 #### 2.4 `TransactionViewModel` — 状态桥接层
 
-**文件位置**: `app/src/main/java/com/inkqilin/ledger/ui/TransactionViewModel.kt`
+**文件位置**: `app/src/main/java/com/superxyline/tally/ui/TransactionViewModel.kt`
 
 将 ThemeManager 的 `Flow` 转换为 Compose 可观察的 `StateFlow`：
 
@@ -182,7 +182,7 @@ fun getCurrentVersionName(context: Context): String {
 
 #### 2.5 `SettingsScreen` — 用户控制开关
 
-**文件位置**: `app/src/main/java/com/inkqilin/ledger/ui/screens/SettingsScreen.kt`（第 357-369 行）
+**文件位置**: `app/src/main/java/com/superxyline/tally/ui/screens/SettingsScreen.kt`（第 357-369 行）
 
 ```kotlin
 val checkUpdateEnabled by viewModel.checkUpdateEnabled.collectAsState()

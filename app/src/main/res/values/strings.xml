@@ -1,9 +1,14 @@
 <resources>
-    <string name="app_name">墨麒麟记账</string>
+    <string name="app_name">专注记账</string>
     <string name="widget_overview_name">记账概览</string>
     <string name="widget_quick_record_name">快捷记账</string>
     <string name="widget_calculator_name">多功能计算器</string>
     <string name="widget_overview_desc">快捷查看本月收支结余与预算进度</string>
     <string name="widget_quick_record_desc">一到两步快速记一笔分类账单</string>
     <string name="widget_calculator_desc">快捷打开定投、复利、个税、储蓄、分期等计算工具</string>
+
+    <string name="quick_record_tile_label">快捷记账</string>
+    <string name="quick_record_tile_subtitle">读取当前页面付款记录</string>
+    <string name="quick_record_accessibility_label">专注记账 · 快捷记账屏幕读取</string>
+    <string name="quick_record_accessibility_desc">用于快捷记账：读取当前支付成功页或账单详情页上的金额、商户与时间，填入快捷记账弹窗。仅在开启后生效，不保存页面原文，也不上传任何数据。</string>
 </resources>

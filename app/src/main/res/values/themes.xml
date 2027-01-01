@@ -1,3 +1,11 @@
 <resources>
-    <style name="Theme.InkQilinLedger" parent="android:Theme.Material.NoActionBar" />
+    <style name="Theme.TallyLedger" parent="android:Theme.Material.NoActionBar" />
+
+    <!-- 快捷记账底部弹窗：透明 Activity，由 Compose ModalBottomSheet 负责遮罩与上滑动画 -->
+    <style name="Theme.QuickRecord" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
 </resources>

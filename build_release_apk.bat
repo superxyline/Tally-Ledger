@@ -8,7 +8,7 @@ rem   versionName  defaults to the value in app\build.gradle.kts
 rem   versionCode  defaults to the value in app\build.gradle.kts; pass a higher
 rem                numeric value only when a local test needs to upgrade an
 rem                already installed app
-rem Output: dist\release\InkQilin-ledgerV<versionName>.apk
+rem Output: dist\release\Tally-ledgerV<versionName>.apk
 
 set "GRADLEW=%~dp0gradlew.bat"
 set "APK_SRC=%~dp0app\build\outputs\apk\release\app-release.apk"
@@ -54,7 +54,7 @@ if not exist "%APK_SRC%" (
 )
 
 if not exist "%DIST_DIR%" mkdir "%DIST_DIR%"
-set "APK_DST=%DIST_DIR%\InkQilin-ledgerV%APP_VERSION%.apk"
+set "APK_DST=%DIST_DIR%\Tally-ledgerV%APP_VERSION%.apk"
 copy /y "%APK_SRC%" "%APK_DST%" >nul
 if errorlevel 1 (
     echo [ERROR] Failed to copy APK to %APK_DST%

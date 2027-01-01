@@ -28,7 +28,7 @@
 - 本地 `build_release_apk.bat [versionName] [versionCode]` 默认也读取 `app/build.gradle.kts` 的值，也可以为本地测试临时覆盖。注意 CI 发布始终使用仓库里的默认值；若本地覆盖的 `versionCode` 高于之后的 CI 版本，设备将无法直接安装那个 CI 包，除非卸载重装。已安装值可在设备上查看：
 
   ```powershell
-  adb shell dumpsys package com.inkqilin.ledger | findstr versionCode
+  adb shell dumpsys package com.superxyline.tally | findstr versionCode
   ```
 
 - 本地 `build_debug_apk.bat` 与 `build_release_apk.bat` 都不修改构建文件；正式发布前请更新默认版本并提交，再触发工作流。
@@ -36,10 +36,10 @@
 ## 产物与兼容性
 
 - Release 资产固定为（两种构建类型共用同一资产名）：
-  - `InkQilin-ledgerV<versionName>.apk`
+  - `Tally-ledgerV<versionName>.apk`
   - `SHA256SUMS`（`sha256sum -c SHA256SUMS` 可校验）
-- tag 必须使用大写 `V` 开头（与历史 tag `V1.7.2` 一致）。现有客户端下载逻辑硬编码了 `releases/download/V<versionName>/InkQilin-ledgerV<versionName>.apk`；工作流会**拒绝小写 `v` 标签**，避免发布出旧客户端无法下载的 Release。
-- 客户端的“检查更新”仍读取 Gitee 最新 Release，GitHub Release 是下载源之一；这里的 tag 和资产命名保持与旧下载地址约定一致。
+- tag 必须使用大写 `V` 开头（与历史 tag `V1.7.2` 一致）。现有客户端下载逻辑硬编码了 `releases/download/V<versionName>/Tally-ledgerV<versionName>.apk`；工作流会**拒绝小写 `v` 标签**，避免发布出旧客户端无法下载的 Release。
+- 客户端「检查更新」只读取本仓库 GitHub Releases 最新版本，下载源为 GitHub 直连或代理；tag 使用 `V<versionName>`，资产名为 `Tally-ledgerV<versionName>.apk`。
 - 每次构建上传的 Actions artifact 名为 `apk`，包含上述 APK 和 `SHA256SUMS`，保留 14 天。
 - 构建后会执行并强制校验：
   - `apksigner verify --print-certs` 的签名证书 SHA-256 等于固定值 `65950737617a2c3ef99a1c5b852e6c673327251d93c5beae280c277c107a8f1f`；
@@ -47,14 +47,14 @@
   - tag 必须与 APK 的 versionName 一致（`V<versionName>`）；资产命名、校验与 Release 说明使用从 APK 读取的 versionName / versionCode；
   - 校验和可复验。
 - 证书输出和校验结果会写入构建 job 的 Summary。任一校验失败都会中止构建或发布。
-- 两种构建类型都使用包名 `com.inkqilin.ledger` 与同一证书。versionCode 不降低时，release 与 debug 之间可以互相覆盖安装并保留数据；同一包名不能同时安装两个版本。切换构建类型不会改变签名，但降级安装会被 Android 拒绝。
+- 两种构建类型都使用包名 `com.superxyline.tally` 与同一证书。versionCode 不降低时，release 与 debug 之间可以互相覆盖安装并保留数据；同一包名不能同时安装两个版本。切换构建类型不会改变签名，但降级安装会被 Android 拒绝。
 
 ## 公开 debug 签名
 
 - keystore：`signing/public-debug.keystore`；alias：`androiddebugkey`；store 密码与 key 密码均为 `android`。
 - 证书 SHA-256：`65950737617a2c3ef99a1c5b852e6c673327251d93c5beae280c277c107a8f1f`；有效期至 2056-04-09。
 - 这是**公开**密钥，私钥随仓库公开，任何人都能获取并构造同签名安装包。请不要仅凭签名判断安装包可信，应核对来源和 `SHA256SUMS`。
-- release 构建仅去掉 `application-debuggable` 和 debug 专属来源集组件，签名证书与 debug 包完全相同；它不是私有发布密钥。应用商店通常不接受 debug 证书，因此该产物面向 GitHub / Gitee 等渠道的直接分发。
+- release 构建仅去掉 `application-debuggable` 和 debug 专属来源集组件，签名证书与 debug 包完全相同；它不是私有发布密钥。应用商店通常不接受 debug 证书，因此该产物面向 GitHub Releases 的直接分发。
 - 若未来改用私有 release 密钥，现有由公开 debug 密钥签名的安装包无法覆盖升级，用户需要先备份，再卸载并重新安装新签名的包。
 
 ## 重新构建同一版本
