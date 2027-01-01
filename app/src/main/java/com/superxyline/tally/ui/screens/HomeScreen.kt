@@ -316,7 +316,7 @@ fun HomeScreen(
                     OverviewCardSkeleton()
                 } else {
                     val translucent = bgFile != null && bgFile.exists()
-                    val currencyCards = if (multiCurrencyEnabled) allAssets.sortedByDescending { it.isDefault } else emptyList()
+                    val currencyCards = if (multiCurrencyEnabled) VisibleHomeCurrencyAssets(allAssets, homeData.currencySummaries) else emptyList()
                     val singleCard: @Composable () -> Unit = {
                         SingleCurrencyOverviewCard(
                             periodIncome = homeData.periodSummary.income,
@@ -333,7 +333,7 @@ fun HomeScreen(
                     }
                     if (bankAccounts.isEmpty()) {
                         if (currencyCards.isEmpty()) singleCard() else MultiCurrencyOverviewCards(
-                            allAssets, homeData.currencySummaries, displayCalendar,
+                            currencyCards, homeData.currencySummaries, displayCalendar,
                             { showMonthPicker = true }, enableCardAnimations, translucent,
                         )
                     } else {

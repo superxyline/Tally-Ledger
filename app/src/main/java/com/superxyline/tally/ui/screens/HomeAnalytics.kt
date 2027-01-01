@@ -349,6 +349,23 @@ internal fun BuildDayTransactionGroups(
         }
 }
 
+/**
+ * 首页顶部币种卡片的展示过滤：
+ * - 人民币（或默认主币种）始终展示；
+ * - 其他币种只有在当前周期的收入或支出金额不为零时才展示卡片，没有金额的币种不出卡片。
+ */
+internal fun VisibleHomeCurrencyAssets(
+    allAssets: List<CurrencyAsset>,
+    currencySummaries: Map<String, CurrencyPeriodSummary>,
+): List<CurrencyAsset> = allAssets
+    .sortedByDescending { it.isDefault }
+    .filter { asset ->
+        val isBaseCurrency = asset.isDefault || asset.code.equals("CNY", ignoreCase = true)
+        if (isBaseCurrency) return@filter true
+        val summary = currencySummaries[asset.code] ?: return@filter false
+        kotlin.math.abs(summary.income) > 1e-9 || kotlin.math.abs(summary.expense) > 1e-9
+    }
+
 internal fun BuildCurrencySummaries(
     transactions: List<Transaction>
 ): Map<String, CurrencyPeriodSummary> {
