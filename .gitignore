@@ -38,6 +38,11 @@ developDocs/PRIVATEFILES/
 
 # Local binary artifact
 /Tally-ledger
+/dist/
+
+# Local-only notes（不开源）
+/docs/HANDOVER.local.md
+/_tmp_shot/
 
 # Local video production project
 /remotionProject/
