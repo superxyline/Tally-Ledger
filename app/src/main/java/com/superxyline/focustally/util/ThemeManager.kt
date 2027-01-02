@@ -137,6 +137,7 @@ class ThemeManager(private val context: Context) {
     private val AI_BASE_URL_KEY = stringPreferencesKey("ai_base_url")
     private val AI_MODEL_KEY = stringPreferencesKey("ai_model")
     private val ALBUM_ENABLED_KEY = booleanPreferencesKey("album_enabled")
+    private val SCREENSHOT_RECORD_ENABLED_KEY = booleanPreferencesKey("screenshot_record_enabled")
     private val OCR_API_KEY_KEY = stringPreferencesKey("ocr_api_key")
     private val OCR_BASE_URL_KEY = stringPreferencesKey("ocr_base_url")
     private val OCR_MODEL_KEY = stringPreferencesKey("ocr_model")
@@ -668,6 +669,15 @@ private val WIDGET_SHOW_AMOUNT_KEY = booleanPreferencesKey("widget_show_amount")
 
     val ocrApiKey: Flow<String> = context.dataStore.data.map { preferences ->
         preferences[OCR_API_KEY_KEY] ?: ""
+    }
+
+    /** 截图记账开关（v26）：磁贴点击 → 无障碍截屏 → AI 识别预填记账弹窗。 */
+    val screenshotRecordEnabled: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[SCREENSHOT_RECORD_ENABLED_KEY] ?: false
+    }
+
+    suspend fun setScreenshotRecordEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[SCREENSHOT_RECORD_ENABLED_KEY] = enabled }
     }
 
     val ocrBaseUrl: Flow<String> = context.dataStore.data.map { preferences ->

@@ -32,6 +32,12 @@ data class BankAccount(
     val openingBalance: Double,
     @ColumnInfo(defaultValue = "''") val exportKey: String = java.util.UUID.randomUUID().toString(),
     @ColumnInfo(defaultValue = "'DEBIT'") val type: BankAccountType = BankAccountType.DEBIT,
+    /** 信用卡年费金额（v26）；0 = 未设置。 */
+    @ColumnInfo(defaultValue = "0.0") val annualFeeAmount: Double = 0.0,
+    /** 年费收取月份（1–12，v26）；0 = 未设置。 */
+    @ColumnInfo(defaultValue = "0") val annualFeeMonth: Int = 0,
+    /** 年费收取日（1–28，v26）。 */
+    @ColumnInfo(defaultValue = "1") val annualFeeDay: Int = 1,
 )
 
 data class BankAccountBalance(

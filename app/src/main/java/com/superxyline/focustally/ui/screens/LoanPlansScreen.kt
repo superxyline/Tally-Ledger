@@ -427,6 +427,30 @@ private fun LoanPlanEditor(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                     shape = fieldShape, colors = fieldColors, textStyle = LiquidType.ListTitle.tabularNumbers())
+                // LPR 参考（2026-12-21 中国人民银行发布，每月 20 日更新、节假日顺延）：
+                // 点击一键填入后仍可手动修改——实际利率以贷款合同为准。
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        "参考基准 · 2026年12月 LPR（每月20日更新）：",
+                        style = LiquidType.Caption, color = scheme.onSurfaceVariant,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(
+                            "1年期 3.0%" to "3.0",
+                            "5年期以上 3.5%" to "3.5",
+                        ).forEach { (label, value) ->
+                            FilterChip(
+                                selected = rateText == value,
+                                onClick = { rateText = value },
+                                label = { Text(label, style = LiquidType.Caption) },
+                            )
+                        }
+                    }
+                    Text(
+                        "点击填入后可手动修改；实际执行利率以贷款合同 / 银行 App 为准。",
+                        style = LiquidType.Caption, color = scheme.onSurfaceVariant.copy(alpha = 0.8f),
+                    )
+                }
                 OutlinedTextField(periodsText, { periodsText = it.filter { c -> c in '0'..'9' }.take(3) },
                     label = { Text("总期数（月）") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),

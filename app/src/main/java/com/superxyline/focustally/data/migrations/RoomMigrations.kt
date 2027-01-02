@@ -420,6 +420,14 @@ object RoomMigrations {
         }
     }
 
+    private val MIGRATION_25_26 = object : Migration(25, 26) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE bank_accounts ADD COLUMN annualFeeAmount REAL NOT NULL DEFAULT 0.0")
+            db.execSQL("ALTER TABLE bank_accounts ADD COLUMN annualFeeMonth INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE bank_accounts ADD COLUMN annualFeeDay INTEGER NOT NULL DEFAULT 1")
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_2_3,
         MIGRATION_3_4,
@@ -444,5 +452,6 @@ object RoomMigrations {
         MIGRATION_22_23,
         MIGRATION_23_24,
         MIGRATION_24_25,
+        MIGRATION_25_26,
     )
 }

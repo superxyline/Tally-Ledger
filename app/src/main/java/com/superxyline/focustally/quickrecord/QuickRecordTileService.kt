@@ -6,6 +6,9 @@ import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import com.superxyline.focustally.R
+import com.superxyline.focustally.util.ThemeManager
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import java.util.Locale
 
 /**
@@ -26,6 +29,17 @@ class QuickRecordTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
+        // 截图记账开关开启且读屏无障碍在线时，走「截屏 → AI 识别 → 预填」路径；
+        // 否则保持原行为：直接打开快捷记账弹窗（读屏路径的快照依然会自动预填）。
+        val screenshotEnabled = runBlocking {
+            runCatching { ThemeManager(applicationContext).screenshotRecordEnabled.first() }.getOrDefault(false)
+        }
+        if (screenshotEnabled && Build.VERSION.SDK_INT >= 30 &&
+            ScreenReadAccessibilityService.captureAndRecognizeIfOnline()
+        ) {
+            updateTile()
+            return
+        }
         val intent = quickRecordLaunchIntent(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             val pendingIntent = PendingIntent.getActivity(

@@ -26,7 +26,7 @@ import com.superxyline.focustally.data.migrations.RoomMigrations
         NotificationAccountRoute::class,
         LoanPlan::class,
     ],
-    version = 25,
+    version = 26,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {

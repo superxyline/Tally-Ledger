@@ -140,6 +140,30 @@ fun BankAccountEditScreen(
                     onClearError = { error = null },
                     onSave = ::save,
                     onDelete = ::remove,
+                    onRecordAnnualFee = { fee ->
+                        val account = checkNotNull(existing?.account)
+                        scope.launch {
+                            try {
+                                viewModel.saveManualTransaction(
+                                    com.superxyline.focustally.data.Transaction(
+                                        amount = fee,
+                                        category = "其他",
+                                        note = "${account.name} 年费",
+                                        date = System.currentTimeMillis(),
+                                        type = com.superxyline.focustally.data.TransactionType.EXPENSE,
+                                        currency = account.currency,
+                                        uuid = java.util.UUID.randomUUID().toString(),
+                                        bankAccountId = account.id,
+                                    ),
+                                    editing = false,
+                                )
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                error = "记年费失败，请重试"
+                            }
+                        }
+                    },
                 )
             }
         }
@@ -155,6 +179,7 @@ internal fun BankAccountEditor(
     onClearError: () -> Unit,
     onSave: (BankAccount, Double, Boolean) -> Unit,
     onDelete: (Long) -> Unit,
+    onRecordAnnualFee: (Double) -> Unit = {},
 ) {
     var name by rememberSaveable { mutableStateOf(original?.account?.name.orEmpty()) }
     var bank by rememberSaveable { mutableStateOf(original?.account?.bankName.orEmpty()) }
@@ -174,6 +199,16 @@ internal fun BankAccountEditor(
     var balanceDraftDirty by remember { mutableStateOf(false) }
     var currencyMenu by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
+    // 信用卡年费（v26）：仅 CREDIT 显示；金额留空 = 不标记年费。
+    var annualFeeText by rememberSaveable {
+        mutableStateOf(original?.account?.annualFeeAmount?.takeIf { it > 0 }?.let { java.math.BigDecimal.valueOf(it).setScale(2, RoundingMode.HALF_UP).toPlainString() }.orEmpty())
+    }
+    var annualFeeMonthText by rememberSaveable {
+        mutableStateOf(original?.account?.annualFeeMonth?.takeIf { it in 1..12 }?.toString() ?: "")
+    }
+    var annualFeeDayText by rememberSaveable {
+        mutableStateOf(original?.account?.annualFeeDay?.takeIf { it in 1..28 }?.toString() ?: "1")
+    }
     val parsed = balance.trim().toDoubleOrNull()?.takeIf { it.isFinite() }
     val canSave = !busy && name.isNotBlank() && parsed != null && (lastFour.isEmpty() || lastFour.length == 4)
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -275,6 +310,42 @@ internal fun BankAccountEditor(
                         else -> "余额支持负数（信用卡欠款可填负值）。只需填写账户名称和余额，无需提供完整卡号或密码。"
                     },
                     style = LiquidType.Caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (accountType == BankAccountType.CREDIT) {
+                    // 年费标记：金额/月份/日期
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            annualFeeText, { annualFeeText = it },
+                            Modifier.weight(1.6f),
+                            label = { Text("年费金额（选填）") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                        )
+                        OutlinedTextField(
+                            annualFeeMonthText, { annualFeeMonthText = it.filter { c -> c in '0'..'9' }.take(2) },
+                            Modifier.weight(1f),
+                            label = { Text("月份") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                        )
+                        OutlinedTextField(
+                            annualFeeDayText, { annualFeeDayText = it.filter { c -> c in '0'..'9' }.take(2) },
+                            Modifier.weight(1f),
+                            label = { Text("日期") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                        )
+                    }
+                    Text(
+                        "标记每年收取年费的时间与金额，如「300 · 1 · 5」表示每年 1 月 5 日收 300 元年费。",
+                        style = LiquidType.Caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val feeParsed = annualFeeText.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+                    if (feeParsed != null && original != null) {
+                        TextButton(onClick = { onRecordAnnualFee(feeParsed) }, enabled = !busy) {
+                            Text("记一笔年费支出（${original.account.currency} ${feeParsed}）",
+                                color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
             }
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -282,6 +353,15 @@ internal fun BankAccountEditor(
             enabled = canSave,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             onClick = {
+                val annualFeeAmount = if (accountType == BankAccountType.CREDIT) {
+                    annualFeeText.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 } ?: 0.0
+                } else 0.0
+                val annualFeeMonth = if (annualFeeAmount > 0) {
+                    annualFeeMonthText.toIntOrNull()?.takeIf { it in 1..12 } ?: 0
+                } else 0
+                val annualFeeDay = if (annualFeeAmount > 0) {
+                    annualFeeDayText.toIntOrNull()?.takeIf { it in 1..28 } ?: 1
+                } else 1
                 val account = BankAccount(
                     id = original?.account?.id ?: 0,
                     name = name.trim(),
@@ -291,6 +371,9 @@ internal fun BankAccountEditor(
                     openingBalance = 0.0,
                     exportKey = original?.account?.exportKey ?: java.util.UUID.randomUUID().toString(),
                     type = accountType,
+                    annualFeeAmount = annualFeeAmount,
+                    annualFeeMonth = annualFeeMonth,
+                    annualFeeDay = annualFeeDay,
                 )
                 val balanceChanged = original == null || balanceEdited
                 val balanceToSave = if (balanceChanged) checkNotNull(parsed) else original!!.balance

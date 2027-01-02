@@ -39,6 +39,7 @@ class ScreenReadAccessibilityService : AccessibilityService() {
             }
         }
         Log.i(TAG, "Screen read service connected")
+        instance = this
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -60,8 +61,48 @@ class ScreenReadAccessibilityService : AccessibilityService() {
 
     override fun onInterrupt() = Unit
 
+    /**
+     * 截图记账（v26）：磁贴点击后由这里截屏并交给 AI 识别。
+     * 要求 Android 11+（API 30）且服务配置 canTakeScreenshot；失败时直接打开手填弹窗。
+     */
+    fun captureAndRecognize() {
+        if (android.os.Build.VERSION.SDK_INT < 30) {
+            launchQuickRecordFallback()
+            return
+        }
+        runCatching {
+            takeScreenshot(
+                android.view.Display.DEFAULT_DISPLAY,
+                mainExecutor,
+                object : AccessibilityService.TakeScreenshotCallback {
+                    override fun onSuccess(screenshot: AccessibilityService.ScreenshotResult) {
+                        ScreenshotAiRecognizer.recognizeAndOpen(
+                            this@ScreenReadAccessibilityService,
+                            screenshot.hardwareBuffer,
+                        )
+                    }
+
+                    override fun onFailure(errorCode: Int) {
+                        Log.w(TAG, "takeScreenshot failed code=$errorCode")
+                        launchQuickRecordFallback()
+                    }
+                },
+            )
+        }.onFailure {
+            Log.w(TAG, "takeScreenshot error", it)
+            launchQuickRecordFallback()
+        }
+    }
+
+    private fun launchQuickRecordFallback() {
+        handler.post {
+            runCatching { startActivity(quickRecordLaunchIntent(this)) }
+        }
+    }
+
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        if (instance === this) instance = null
         super.onDestroy()
     }
 
@@ -120,6 +161,16 @@ class ScreenReadAccessibilityService : AccessibilityService() {
 
     companion object {
         private const val TAG = "QuickRecordScreen"
+
+        @Volatile
+        private var instance: ScreenReadAccessibilityService? = null
+
+        /** 磁贴入口：服务在线时触发截屏识别；服务未开启返回 false。 */
+        fun captureAndRecognizeIfOnline(): Boolean {
+            val service = instance ?: return false
+            service.captureAndRecognize()
+            return true
+        }
 
         fun isEnabled(context: Context): Boolean = runCatching {
             val expected = ComponentName(context, ScreenReadAccessibilityService::class.java)

@@ -179,5 +179,7 @@ internal fun bankAccountSubtitle(account: BankAccount): String =
             else -> null
         },
         account.bankName.ifBlank { null },
-        account.lastFour.takeIf { it.isNotBlank() }?.let { "尾号 " + it }
+        account.lastFour.takeIf { it.isNotBlank() }?.let { "尾号 " + it },
+        account.takeIf { it.type == BankAccountType.CREDIT && it.annualFeeAmount > 0 && it.annualFeeMonth in 1..12 }
+            ?.let { "年费 ${it.annualFeeMonth}月${it.annualFeeDay}日 ¥${FormatMoney(it.annualFeeAmount)}" },
     ).joinToString(" · ").ifBlank { "银行卡" }
