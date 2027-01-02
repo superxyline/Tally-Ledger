@@ -36,6 +36,7 @@ import com.superxyline.focustally.ui.theme.LiquidSpace
 import com.superxyline.focustally.ui.theme.LiquidType
 import com.superxyline.focustally.ui.theme.tabularNumbers
 import com.superxyline.focustally.util.FormatMoney
+import kotlin.math.roundToLong
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -79,6 +80,7 @@ fun LoanPlansScreen(
     var editingPlan by remember { mutableStateOf<LoanPlan?>(null) }
     var showEditor by remember { mutableStateOf(false) }
     var repayPlan by remember { mutableStateOf<LoanPlan?>(null) }
+    var prepayPlan by remember { mutableStateOf<LoanPlan?>(null) }
     var deletingPlan by remember { mutableStateOf<LoanPlan?>(null) }
     var busy by remember { mutableStateOf(false) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
@@ -148,6 +150,7 @@ fun LoanPlansScreen(
                     currencies = currencies,
                     onEdit = { editingPlan = plan; showEditor = true },
                     onRepay = { repayPlan = plan },
+                    onPrepay = { prepayPlan = plan },
                     onDelete = { deletingPlan = plan },
                 )
             }
@@ -172,6 +175,30 @@ fun LoanPlansScreen(
                             repayPlan = null
                         } catch (e: Exception) {
                             errorMsg = e.message ?: "记还贷失败，请重试"
+                        } finally {
+                            busy = false
+                        }
+                    }
+                },
+            )
+        }
+
+        if (prepayPlan != null) {
+            LoanPrepayDialog(
+                plan = checkNotNull(prepayPlan),
+                accounts = accounts,
+                busy = busy,
+                error = errorMsg,
+                onDismiss = { prepayPlan = null; errorMsg = null },
+                onConfirm = { cashAccountId, amount, shortenPeriods ->
+                    val plan = checkNotNull(prepayPlan)
+                    busy = true; errorMsg = null
+                    scope.launch {
+                        try {
+                            viewModel.prepayLoan(plan.id, cashAccountId, amount, shortenPeriods, System.currentTimeMillis())
+                            prepayPlan = null
+                        } catch (e: Exception) {
+                            errorMsg = e.message ?: "提前还款失败，请重试"
                         } finally {
                             busy = false
                         }
@@ -211,6 +238,7 @@ private fun LoanPlanCard(
     currencies: List<CurrencyAsset>,
     onEdit: () -> Unit,
     onRepay: () -> Unit,
+    onPrepay: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -289,6 +317,7 @@ private fun LoanPlanCard(
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = onRepay, enabled = !plan.finished) { Text("记一笔还贷") }
+                TextButton(onClick = onPrepay, enabled = !plan.finished) { Text("提前还款") }
                 TextButton(onClick = onEdit) { Text("编辑") }
                 TextButton(onClick = onDelete, contentPadding = PaddingValues(horizontal = 12.dp)) {
                     Text("删除", color = scheme.error)
@@ -554,6 +583,118 @@ private fun LoanRepayDialog(
                 enabled = !busy && split != null && cashAccountId != 0L,
                 onClick = { onConfirm(cashAccountId, period) },
             ) { Text("确认还贷") }
+        },
+    )
+}
+
+/**
+ * 提前还本弹窗：录入金额与方式（缩期 / 减供），实时预览新月供或新期数，
+ * 确认后生成「提前还本」转账并更新计划。
+ */
+@Composable
+private fun LoanPrepayDialog(
+    plan: LoanPlan,
+    accounts: List<BankAccountBalance>,
+    busy: Boolean,
+    error: String?,
+    onDismiss: () -> Unit,
+    onConfirm: (cashAccountId: Long, amount: Double, shortenPeriods: Boolean) -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val loanAccount = accounts.firstOrNull { it.account.id == plan.accountId }
+    val cashAccounts = accounts.filter {
+        it.account.type == BankAccountType.DEBIT || it.account.type == BankAccountType.CREDIT
+    }.filter { loanAccount == null || it.account.currency == loanAccount.account.currency }
+    var cashAccountId by remember { mutableStateOf(cashAccounts.firstOrNull()?.account?.id ?: 0L) }
+    var menu by remember { mutableStateOf(false) }
+    var amountText by remember { mutableStateOf("") }
+    var shortenPeriods by remember { mutableStateOf(true) }
+    val selected = cashAccounts.firstOrNull { it.account.id == cashAccountId }
+    val amount = amountText.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    val remain = LoanPlanCalculator.remainingPrincipal(plan)
+    val currentMonthly = LoanPlanCalculator.effectiveMonthlyPayment(plan)
+
+    // 预览：缩期 = 反解新期数；减供 = 期数不变重算月供
+    val preview = remember(amount, shortenPeriods) {
+        if (amount == null || amount <= 0) null
+        else if (amount >= remain) "一次性结清剩余本金 ${FormatMoney(remain)}"
+        else {
+            val newRemain = ((remain - amount) * 100).roundToLong() / 100.0
+            if (plan.mode != RepaymentMode.EQUAL_PAYMENT) {
+                "等额本金/固定月供模式：剩余本金变为 ${FormatMoney(newRemain)}，后续每期本金随之减少"
+            } else if (shortenPeriods) {
+                val n = LoanPlanCalculator.solvePeriodsForMonthly(newRemain, plan.annualRatePct, currentMonthly)
+                if (n == null) "月供不足以缩期，请改选「减少月供」"
+                else "月供不变 ${FormatMoney(currentMonthly)}，剩余期数缩短为 $n 期"
+            } else {
+                val remainPeriods = plan.totalPeriods - plan.paidPeriods
+                val newMonthly = LoanPlanCalculator.monthlyAfterPrepay(newRemain, plan.annualRatePct, remainPeriods)
+                "期数不变（剩余 $remainPeriods 期），月供降为 ${FormatMoney(newMonthly)}"
+            }
+        }
+    }
+    val canConfirm = !busy && amount != null && amount > 0 && cashAccountId != 0L &&
+        preview != null && !preview.startsWith("月供不足")
+
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text("提前还款") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "当前剩余本金 ${FormatMoney(remain)} · 月供 ${FormatMoney(currentMonthly)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                )
+                OutlinedTextField(
+                    value = amountText,
+                    onValueChange = { amountText = it },
+                    label = { Text("提前还本金额") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = shortenPeriods,
+                        onClick = { shortenPeriods = true },
+                        label = { Text("月供不变·缩期") },
+                    )
+                    FilterChip(
+                        selected = !shortenPeriods,
+                        onClick = { shortenPeriods = false },
+                        label = { Text("期数不变·减月供") },
+                    )
+                }
+                preview?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = scheme.onSurface)
+                }
+                Box {
+                    OutlinedButton(
+                        onClick = { menu = true },
+                        enabled = cashAccounts.isNotEmpty(),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("出账账户：" + (selected?.account?.name ?: "请选择"))
+                    }
+                    DropdownMenu(menu, { menu = false }) {
+                        cashAccounts.forEach { row ->
+                            DropdownMenuItem(
+                                text = { Text(row.account.name) },
+                                onClick = { cashAccountId = row.account.id; menu = false },
+                            )
+                        }
+                    }
+                }
+                error?.let { Text(it, color = scheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+        },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("取消") } },
+        confirmButton = {
+            TextButton(
+                enabled = canConfirm,
+                onClick = { onConfirm(cashAccountId, checkNotNull(amount), shortenPeriods) },
+            ) { Text("确认提前还款") }
         },
     )
 }

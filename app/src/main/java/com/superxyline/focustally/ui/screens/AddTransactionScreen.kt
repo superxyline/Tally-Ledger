@@ -38,6 +38,7 @@ import kotlinx.coroutines.launch
 import com.superxyline.focustally.ui.TransactionViewModel
 import com.superxyline.focustally.ui.motion.*
 import com.superxyline.focustally.ui.theme.*
+import com.superxyline.focustally.util.FormatMoney
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -88,6 +89,22 @@ fun AddTransactionScreen(
     var saving by remember { mutableStateOf(false) }
     var saveError by remember { mutableStateOf<String?>(null) }
 
+    // 报销 / 标签（v25）：仅普通收支可用；已核销（2）的账单开关保持「已报销」语义不回退。
+    var reimburseEnabled by remember(existingTransaction?.id) {
+        mutableStateOf(existingTransaction?.let { it.reimburseStatus == 1 || it.reimburseStatus == 2 } ?: false)
+    }
+    var tagsText by remember(existingTransaction?.id) { mutableStateOf(existingTransaction?.tags ?: "") }
+    var showRefundDialog by remember { mutableStateOf(false) }
+    val allTxForTags by viewModel.allTransactions.collectAsState()
+    val knownTags = remember(allTxForTags.size) {
+        allTxForTags.asSequence()
+            .flatMap { it.tags.split(',') }
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .toSortedSet()
+            .toList()
+    }
+
     val allCategories by viewModel.allCategories.collectAsState(initial = emptyList())
     val isRepayment = type == TransactionType.REPAYMENT
     val isTransfer = type == TransactionType.TRANSFER
@@ -110,6 +127,14 @@ fun AddTransactionScreen(
     val expenseColorHex by viewModel.expenseColor.collectAsState()
     val incomeColor = Color(android.graphics.Color.parseColor(incomeColorHex))
     val expenseColor = Color(android.graphics.Color.parseColor(expenseColorHex))
+
+    if (showRefundDialog && existingTransaction != null && type == TransactionType.EXPENSE) {
+        RefundDialog(
+            original = existingTransaction,
+            viewModel = viewModel,
+            onDismiss = { showRefundDialog = false },
+        )
+    }
 
     // Liquid Ink 2.0：明暗判定与 token（spec §1）。只影响视觉，不参与任何业务判断。
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -561,6 +586,103 @@ fun AddTransactionScreen(
                 }
             }
 
+            if (!isRepayment && !isTransfer) {
+                item {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    LiquidCard(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = LiquidSpace.PagePadding),
+                        material = LiquidMaterial.Glass,
+                        size = LiquidSize.Sm,
+                        isDark = isDark
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            // 报销开关
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        text = if (existingTransaction?.reimburseStatus == 2) "已报销" else "报销",
+                                        style = LiquidType.ListTitle,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = if (existingTransaction?.reimburseStatus == 2)
+                                            "该账单已在报销管理中核销"
+                                        else "标记后可在报销管理中批量核销",
+                                        style = LiquidType.Caption,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Switch(
+                                    checked = reimburseEnabled,
+                                    onCheckedChange = { reimburseEnabled = it },
+                                    enabled = existingTransaction?.reimburseStatus != 2,
+                                )
+                            }
+                            // 标签输入 + 历史标签
+                            OutlinedTextField(
+                                value = tagsText,
+                                onValueChange = { tagsText = it.take(60) },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text("标签（逗号分隔，如：出差,北京）") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(LiquidRadius.Xs),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = Color.Transparent,
+                                    unfocusedBorderColor = Color.Transparent,
+                                    disabledBorderColor = Color.Transparent
+                                ),
+                            )
+                            if (knownTags.isNotEmpty()) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    knownTags.take(4).forEach { tag ->
+                                        FilterChip(
+                                            selected = tagsText.split(',').map { it.trim() }.contains(tag),
+                                            onClick = {
+                                                val current = tagsText.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+                                                tagsText = if (tag in current) {
+                                                    (current - tag).joinToString(",")
+                                                } else {
+                                                    (current + tag).joinToString(",")
+                                                }
+                                            },
+                                            label = { Text(tag, style = LiquidType.Caption) },
+                                        )
+                                    }
+                                }
+                            }
+                            // 退款入口：仅编辑已有支出账单时可用
+                            if (existingTransaction != null && type == TransactionType.EXPENSE) {
+                                val refundedState = remember { mutableStateOf<Double?>(null) }
+                                LaunchedEffect(existingTransaction.id) {
+                                    refundedState.value = runCatching { viewModel.sumRefundsOf(existingTransaction.id) }.getOrNull()
+                                }
+                                val refunded = refundedState.value ?: 0.0
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = if (refunded > 0)
+                                            "已退 ${existingTransaction.currency} ${FormatMoney(refunded)}"
+                                        else "无退款记录",
+                                        style = LiquidType.Caption,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    TextButton(onClick = { showRefundDialog = true }) {
+                                        Text("记退款", style = LiquidType.Chip, color = palette.brand)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             if (renQingEnabled && !isRepayment && !isTransfer) {
                 item {
                     Spacer(modifier = Modifier.height(12.dp))
@@ -667,14 +789,22 @@ fun AddTransactionScreen(
                         } else if (amountDouble > 0 && category.isNotEmpty()) {
                             val savedCategory = if (isTransfer) transferCategory.name else category
                             val savedDestination = if (isTransfer) transferToAccountId else null
+                            val savedReimburse = when {
+                                !isTransfer && reimburseEnabled -> if (existingTransaction?.reimburseStatus == 2) 2 else 1
+                                else -> 0
+                            }
+                            val savedTags = if (isTransfer) "" else tagsText.split(',')
+                                .map { it.trim() }.filter { it.isNotEmpty() }.distinct().joinToString(",")
                             val savedTransaction = existingTransaction?.copy(
                                 amount = amountDouble, category = savedCategory, note = note,
                                 date = date, type = type, currency = selectedCurrency, bankAccountId = accountId,
-                                transferToAccountId = savedDestination
+                                transferToAccountId = savedDestination,
+                                reimburseStatus = savedReimburse, tags = savedTags
                             ) ?: Transaction(
                                 amount = amountDouble, category = savedCategory, note = note,
                                 date = date, type = type, currency = selectedCurrency, bankAccountId = accountId,
-                                transferToAccountId = savedDestination
+                                transferToAccountId = savedDestination,
+                                reimburseStatus = savedReimburse, tags = savedTags
                             )
                             saving = true
                             saveError = null
@@ -941,5 +1071,129 @@ private fun AddTransactionScreenPreview() {
                 }
             }
         }
+    }
+}
+
+/**
+ * 记退款弹窗（v25）：针对一笔已有支出录入退款，退款记为 INCOME 并通过
+ * refundOfId 关联原支出；金额默认填剩余可退（原金额 − 已退合计）。
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RefundDialog(
+    original: Transaction,
+    viewModel: TransactionViewModel,
+    onDismiss: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var refunded by remember { mutableStateOf(0.0) }
+    var amountText by remember { mutableStateOf("") }
+    var refundDate by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var note by remember { mutableStateOf("退款") }
+    var showDatePicker by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
+
+    LaunchedEffect(original.id) {
+        refunded = runCatching { viewModel.sumRefundsOf(original.id) }.getOrDefault(0.0)
+        if (amountText.isBlank()) {
+            val remain = (original.amount - refunded).coerceAtLeast(0.0)
+            amountText = AmountExpressionEvaluator.formatForField(remain)
+        }
+    }
+
+    val amount = AmountExpressionEvaluator.evaluate(amountText)
+    val remain = (original.amount - refunded).coerceAtLeast(0.0)
+    val canSave = !saving && amount != null && amount > 0 && amount <= remain + 0.001
+
+    AlertDialog(
+        onDismissRequest = { if (!saving) onDismiss() },
+        title = { Text("记退款") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "原支出：${original.category} ${original.currency} ${FormatMoney(original.amount)} · 已退 ${FormatMoney(refunded)} · 剩余可退 ${FormatMoney(remain)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedTextField(
+                    value = amountText,
+                    onValueChange = { amountText = it },
+                    label = { Text("退款金额") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(refundDate)),
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("退款日期") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().clickable { showDatePicker = true },
+                )
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it.take(40) },
+                    label = { Text("备注") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+        },
+        dismissButton = {
+            TextButton(enabled = !saving, onClick = onDismiss) { Text("取消") }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = canSave,
+                onClick = {
+                    val refundAmount = checkNotNull(amount)
+                    saving = true; error = null
+                    scope.launch {
+                        try {
+                            val refundTx = Transaction(
+                                amount = refundAmount,
+                                category = original.category,
+                                note = note.ifBlank { "退款" },
+                                date = refundDate,
+                                type = TransactionType.INCOME,
+                                currency = original.currency,
+                                uuid = java.util.UUID.randomUUID().toString(),
+                                bankAccountId = original.bankAccountId,
+                                refundOfId = original.id,
+                                tags = original.tags,
+                            )
+                            viewModel.saveManualTransaction(refundTx, editing = false)
+                            onDismiss()
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (e: IllegalArgumentException) {
+                            error = e.message ?: "退款信息无效"
+                        } catch (_: Exception) {
+                            error = "无法保存退款，请重试"
+                        } finally {
+                            saving = false
+                        }
+                    }
+                },
+            ) { Text("保存退款") }
+        },
+    )
+
+    if (showDatePicker) {
+        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = refundDate)
+        AppleDatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            state = datePickerState,
+            confirmButton = {
+                TextButton(onClick = {
+                    datePickerState.selectedDateMillis?.let { refundDate = it }
+                    showDatePicker = false
+                }) { Text("确定") }
+            },
+            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("取消") } },
+        )
     }
 }

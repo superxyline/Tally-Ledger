@@ -435,6 +435,20 @@ fun StatisticsScreen(viewModel: TransactionViewModel, navController: NavControll
                 detailFilter = detailFilter,
             )
 
+            // 进阶报表（v25）：年度热力图 / 本月 Top3 同期对比 / 标签支出 Top5
+            item(key = "advanced_heatmap") {
+                Spacer(modifier = Modifier.height(16.dp))
+                YearHeatmapCard(transactions, currencySymbol, effectiveCurrencyCode)
+            }
+            item(key = "advanced_month_compare") {
+                Spacer(modifier = Modifier.height(12.dp))
+                MonthTopCompareCard(transactions, currencySymbol, expenseColor, incomeColor)
+            }
+            item(key = "advanced_tag_stats") {
+                Spacer(modifier = Modifier.height(12.dp))
+                TagStatsCard(filteredTransactions, currencySymbol, expenseColor)
+            }
+
             if (allUserAssets.isNotEmpty() || appMode == AppMode.SMART) {
                 item(key = "more_statistics") {
                     Spacer(modifier = Modifier.height(24.dp))

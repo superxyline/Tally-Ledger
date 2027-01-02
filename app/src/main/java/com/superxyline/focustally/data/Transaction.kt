@@ -8,6 +8,9 @@ enum class TransactionType {
     EXPENSE, INCOME, REPAYMENT, TRANSFER
 }
 
+/** 报销状态：不涉及（默认）/ 待报销 / 已报销。 */
+enum class ReimburseStatus { NONE, PENDING, DONE }
+
 @Entity(
     tableName = "transactions",
     indices = [
@@ -34,4 +37,10 @@ data class Transaction(
     val cycleBillId: Long? = null,
     val bankAccountId: Long? = null,
     @androidx.room.ColumnInfo(defaultValue = "NULL") val transferToAccountId: Long? = null,
+    /** 报销标记（v25）：0 不涉及 / 1 待报销 / 2 已报销。 */
+    @androidx.room.ColumnInfo(defaultValue = "0") val reimburseStatus: Int = 0,
+    /** 关联的原支出 id（v25）：退款记 INCOME 时指向被退款的支出账单。 */
+    @androidx.room.ColumnInfo(defaultValue = "NULL") val refundOfId: Long? = null,
+    /** 自由标签（v25）：逗号分隔，如 "出差,北京"。 */
+    @androidx.room.ColumnInfo(defaultValue = "''") val tags: String = "",
 )

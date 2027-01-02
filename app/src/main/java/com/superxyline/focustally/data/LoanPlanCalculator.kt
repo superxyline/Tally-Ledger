@@ -113,4 +113,24 @@ object LoanPlanCalculator {
         }
         return (sum * 100).roundToLong() / 100.0
     }
+
+    /**
+     * 提前还本后按「月供不变、缩短期数」反解新期数：
+     * 由 M = P'·r·(1+r)^n / ((1+r)^n − 1) 解出 n = ln(M / (M − P'·r)) / ln(1+r)，向上取整。
+     * r = 0 或 M ≤ P'·r/n 时无法缩期，返回 null（此时只能减月供）。
+     */
+    fun solvePeriodsForMonthly(remainingPrincipal: Double, annualRatePct: Double, monthlyPayment: Double): Int? {
+        if (remainingPrincipal <= 0 || monthlyPayment <= 0) return null
+        val r = monthlyRate(annualRatePct)
+        if (r == 0.0) return kotlin.math.ceil(remainingPrincipal / monthlyPayment).toInt().takeIf { it > 0 }
+        val k = monthlyPayment / (monthlyPayment - remainingPrincipal * r)
+        if (k <= 1.0) return null
+        val n = kotlin.math.ln(k) / kotlin.math.ln(1 + r)
+        if (n.isNaN() || n.isInfinite() || n <= 0) return null
+        return kotlin.math.ceil(n - 1e-9).toInt().takeIf { it > 0 }
+    }
+
+    /** 提前还本后按「期数不变、重算月供」的新月供（等额本息口径）。 */
+    fun monthlyAfterPrepay(remainingPrincipal: Double, annualRatePct: Double, remainingPeriods: Int): Double =
+        equalPaymentMonthly(remainingPrincipal, annualRatePct, remainingPeriods)
 }

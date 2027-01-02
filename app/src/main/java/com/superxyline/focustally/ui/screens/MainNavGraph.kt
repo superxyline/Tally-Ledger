@@ -168,6 +168,9 @@ internal fun MainNavGraph(
                             },
                             onNavigateToAssetManagement = {
                                 navController.navigateSingle("asset_management")
+                            },
+                            onNavigateToReimburse = {
+                                navController.navigateSingle("reimburse")
                             }
                         )
                         "statistics" -> StatisticsScreen(viewModel, navController, isActive = pagerState.settledPage == page)
@@ -231,6 +234,22 @@ internal fun MainNavGraph(
                         navController.navigateSingle("edit_transaction/${transaction.id}")
                     }
                 )
+            }
+            composable("reimburse") {
+                ReimburseScreen(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
+                    onUpdateTopBar = { title, backAction ->
+                        customTopBarTitle.value = title
+                        customBackAction.value = backAction
+                    }
+                )
+                DisposableEffect(Unit) {
+                    onDispose {
+                        customTopBarTitle.value = null
+                        customBackAction.value = null
+                    }
+                }
             }
             composable("ai_config") { AIConfigScreen(viewModel) }
             composable("ocr_config") { AIConfigScreen(viewModel, startWithOcr = true) }

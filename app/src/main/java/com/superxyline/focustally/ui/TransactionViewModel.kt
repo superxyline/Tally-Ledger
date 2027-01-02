@@ -69,6 +69,22 @@ class TransactionViewModel(
         notifyWidgets()
     }
 
+    /** 提前还本（缩期或减供），成功后刷新小组件。 */
+    suspend fun prepayLoan(planId: Long, cashAccountId: Long, amount: Double, shortenPeriods: Boolean, date: Long) {
+        loanPlans.prepay(planId, cashAccountId, amount, shortenPeriods, date)
+        notifyWidgets()
+    }
+
+    // ---- 报销管理（v25） ----
+    fun observeReimbursements(status: Int) = transactionDao.observeReimbursements(status)
+
+    suspend fun setReimburseStatus(ids: List<Long>, status: Int) = transactionDao.setReimburseStatus(ids, status)
+
+    // ---- 退款关联（v25） ----
+    fun observeRefundsOf(originalId: Long) = transactionDao.observeRefundsOf(originalId)
+
+    suspend fun sumRefundsOf(originalId: Long) = transactionDao.sumRefundsOf(originalId)
+
     suspend fun saveManualTransaction(transaction: Transaction, editing: Boolean) {
         val tx = if (!editing && transaction.uuid == null) transaction.copy(uuid = java.util.UUID.randomUUID().toString()) else transaction
         transactionDao.saveManual(tx, editing)

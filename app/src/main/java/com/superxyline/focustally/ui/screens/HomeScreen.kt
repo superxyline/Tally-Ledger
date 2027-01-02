@@ -63,7 +63,8 @@ fun HomeScreen(
     onNavigateToEditTransaction: (Transaction) -> Unit = {},
     @Suppress("UNUSED_PARAMETER") onNavigateToSearch: () -> Unit = {},
     onNavigateToOcrRecognition: () -> Unit = {},
-    onNavigateToAssetManagement: () -> Unit = {}
+    onNavigateToAssetManagement: () -> Unit = {},
+    onNavigateToReimburse: () -> Unit = {}
 ) {
     // StateFlow 已有缓存值，不要再用 emptyList 当 initial，否则返回首页时会闪一帧空列表
     val bankAccounts by viewModel.bankAccounts.collectAsState()
@@ -496,6 +497,10 @@ fun HomeScreen(
 
             if (appMode == AppMode.SMART && !isDataLoading) {
                 item(key = "smart_analysis_entry") { SmartAnalysisEntry(onNavigateToAnalysis) }
+            }
+
+            if (!isDataLoading) {
+                item(key = "reimburse_entry") { ReimburseEntryCard(onNavigateToReimburse) }
             }
 
             if (isDataLoading) {

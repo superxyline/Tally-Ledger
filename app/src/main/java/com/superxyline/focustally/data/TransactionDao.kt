@@ -41,6 +41,20 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE currency = :currency ORDER BY date DESC")
     fun getTransactionsByCurrency(currency: String): Flow<List<Transaction>>
 
+    // ── 报销管理（v25）──
+    @Query("SELECT * FROM transactions WHERE type = 'EXPENSE' AND reimburseStatus = :status ORDER BY date DESC")
+    fun getTransactionsByReimburseStatus(status: Int): Flow<List<Transaction>>
+
+    @Query("UPDATE transactions SET reimburseStatus = :status WHERE id IN (:ids)")
+    suspend fun setReimburseStatus(ids: List<Long>, status: Int)
+
+    // ── 退款关联（v25）──
+    @Query("SELECT * FROM transactions WHERE refundOfId = :originalId ORDER BY date DESC")
+    fun getRefundsOf(originalId: Long): Flow<List<Transaction>>
+
+    @Query("SELECT COALESCE(SUM(amount), 0) FROM transactions WHERE refundOfId = :originalId AND type = 'INCOME'")
+    suspend fun sumRefundsOf(originalId: Long): Double
+
     @Query("SELECT COUNT(*) FROM transactions WHERE uuid = :uuid AND uuid IS NOT NULL")
     suspend fun countByUuid(uuid: String): Int
 

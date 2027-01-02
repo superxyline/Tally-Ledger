@@ -8,6 +8,7 @@ import com.superxyline.focustally.data.LoanPlanCalculator
 import com.superxyline.focustally.data.Transaction
 import com.superxyline.focustally.data.TransactionType
 import kotlinx.coroutines.flow.Flow
+import kotlin.math.roundToLong
 
 /** 贷款还款计划读写 + 一键记还贷（利息支出 + 本金转账，原子事务）。 */
 class LoanPlanRepository(private val db: AppDatabase) {
@@ -89,6 +90,78 @@ class LoanPlanRepository(private val db: AppDatabase) {
             }
             val finished = period >= plan.totalPeriods
             loanPlanDao.updateProgress(plan.id, period, finished)
+        }
+    }
+
+    /**
+     * 提前还本：生成一笔 TRANSFER（资金账户 → 贷款账户，备注「提前还本」），
+     * 并把提前还本金额从计划本金基数中扣减。
+     * @param shortenPeriods true = 月供不变缩短期数；false = 期数不变重算月供。
+     */
+    suspend fun prepay(planId: Long, cashAccountId: Long, amount: Double, shortenPeriods: Boolean, date: Long) {
+        require(amount > 0 && amount.isFinite()) { "提前还本金额无效" }
+        val plan = loanPlanDao.find(planId) ?: throw IllegalArgumentException("贷款计划不存在")
+        if (plan.finished) throw IllegalArgumentException("计划已结清")
+        val cash = db.bankAccountDao().find(cashAccountId)
+            ?: throw IllegalArgumentException("请选择出账账户")
+        val loanAccount = db.bankAccountDao().find(plan.accountId)
+            ?: throw IllegalArgumentException("关联的贷款账户已不存在")
+        require(cash.currency == loanAccount.currency) { "出账账户与贷款账户币种不一致" }
+
+        val currentRemain = LoanPlanCalculator.remainingPrincipal(plan)
+        if (amount >= currentRemain) {
+            // 一次性结清：还本 + 清零进度
+            db.withTransaction {
+                db.transactionDao().insertTransaction(
+                    Transaction(
+                        amount = currentRemain,
+                        category = "账户转账",
+                        note = "${loanAccount.name} 提前结清贷款",
+                        date = date,
+                        type = TransactionType.TRANSFER,
+                        currency = loanAccount.currency,
+                        uuid = java.util.UUID.randomUUID().toString(),
+                        bankAccountId = cash.id,
+                        transferToAccountId = loanAccount.id,
+                    )
+                )
+                loanPlanDao.updateProgress(plan.id, plan.totalPeriods, finished = true)
+            }
+            return
+        }
+
+        val newRemain = ((currentRemain - amount) * 100).roundToLong() / 100.0
+        val newPlan = when (plan.mode) {
+            com.superxyline.focustally.data.RepaymentMode.EQUAL_PAYMENT -> if (shortenPeriods) {
+                val remainPeriods = LoanPlanCalculator.solvePeriodsForMonthly(
+                    newRemain, plan.annualRatePct, LoanPlanCalculator.effectiveMonthlyPayment(plan))
+                    ?: throw IllegalArgumentException("月供不足以缩期，请选择「减少月供」")
+                plan.copy(principal = newRemain, totalPeriods = plan.paidPeriods + remainPeriods)
+            } else {
+                val remainPeriods = plan.totalPeriods - plan.paidPeriods
+                plan.copy(
+                    principal = newRemain,
+                    totalPeriods = plan.totalPeriods,
+                    monthlyPayment = LoanPlanCalculator.monthlyAfterPrepay(newRemain, plan.annualRatePct, remainPeriods),
+                )
+            }
+            else -> plan.copy(principal = newRemain)
+        }
+        db.withTransaction {
+            db.transactionDao().insertTransaction(
+                Transaction(
+                    amount = amount,
+                    category = "账户转账",
+                    note = "${loanAccount.name} 提前还本",
+                    date = date,
+                    type = TransactionType.TRANSFER,
+                    currency = loanAccount.currency,
+                    uuid = java.util.UUID.randomUUID().toString(),
+                    bankAccountId = cash.id,
+                    transferToAccountId = loanAccount.id,
+                )
+            )
+            loanPlanDao.update(newPlan)
         }
     }
 }

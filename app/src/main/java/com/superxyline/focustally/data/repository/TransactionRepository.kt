@@ -136,4 +136,14 @@ class TransactionRepository(private val dao: TransactionDao, private val db: App
 
     fun searchSummaryFiltered(query: String, start: Long, end: Long): Flow<SearchSummary> =
         dao.searchSummaryFiltered(query, start, end)
+
+    // ── 报销管理（v25）──
+    fun observeReimbursements(status: Int): Flow<List<Transaction>> = dao.getTransactionsByReimburseStatus(status)
+
+    suspend fun setReimburseStatus(ids: List<Long>, status: Int) = dao.setReimburseStatus(ids, status)
+
+    // ── 退款关联（v25）──
+    fun observeRefundsOf(originalId: Long): Flow<List<Transaction>> = dao.getRefundsOf(originalId)
+
+    suspend fun sumRefundsOf(originalId: Long): Double = dao.sumRefundsOf(originalId)
 }

@@ -100,4 +100,29 @@ class LoanPlanCalculatorTest {
         val sum = (1..12).sumOf { LoanPlanCalculator.splitForPeriod(p, it)!!.second }
         assertEquals(sum, LoanPlanCalculator.remainingTotalInterest(p), 0.05)
     }
+
+    @Test
+    fun `缩期反解与月供公式互逆`() {
+        // 用公式算出月供，再用月供反解期数；月供按分位舍入最多引入 +1 期尾差
+        val principal = 300_000.0
+        val periods = 120
+        val rate = 4.9
+        val monthly = LoanPlanCalculator.equalPaymentMonthly(principal, rate, periods)
+        val solved = LoanPlanCalculator.solvePeriodsForMonthly(principal, rate, monthly)
+        assertTrue("solved=$solved", solved != null && solved in periods..periods + 1)
+    }
+
+    @Test
+    fun `提前还本减月供重算正确`() {
+        // 剩余本金 20 万、4.9%、240 期：M = 20w·r·(1+r)^240/((1+r)^240−1)
+        val m = LoanPlanCalculator.monthlyAfterPrepay(200_000.0, 4.9, 240)
+        assertEquals(1308.89, m, 0.01)
+    }
+
+    @Test
+    fun `缩期反解在月供不足时返回null`() {
+        // 月供低于每期利息（20万×4.9%/12 ≈ 816.67 的近 2 倍以下不足以在本金内收敛到合理期数；
+        // 极端取月供 300 < 利息，无法缩期）
+        assertNull(LoanPlanCalculator.solvePeriodsForMonthly(200_000.0, 4.9, 300.0))
+    }
 }
