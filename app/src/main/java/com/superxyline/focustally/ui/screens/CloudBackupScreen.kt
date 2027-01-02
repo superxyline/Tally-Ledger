@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.superxyline.focustally.ui.screens
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.layout.navigationBarsPadding
 
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -679,9 +681,10 @@ fun CloudBackupScreen(
                                 }
                             }
                             // 恢复成功后 Room 单例已关闭，绝不能再走 Compose 继续跑旧 DAO
-                            // 直接结束进程，用户重新打开即冷启动加载新库
-                            (context as? android.app.Activity)?.finishAffinity()
-                            android.os.Process.killProcess(android.os.Process.myPid())
+                            // 平滑重启：先显示成功提示，再重新拉起启动页并结束进程（否则 killProcess 会被感知为崩溃）
+                            uiState = BackupUiState.Success("恢复成功，账本已替换，应用正在重启…")
+                            kotlinx.coroutines.delay(900)
+                            smoothRestartApp(context)
                         } catch (e: Exception) {
                             // 失败时 Room 可能仍可用（校验阶段未 close）或已回滚
                             uiState = BackupUiState.Error(e.message ?: "恢复失败")
@@ -792,8 +795,9 @@ fun CloudBackupScreen(
                             withContext(Dispatchers.IO) {
                                 CloudBackupManager.restoreFromSafetyCopy(context)
                             }
-                            (context as? android.app.Activity)?.finishAffinity()
-                            android.os.Process.killProcess(android.os.Process.myPid())
+                            uiState = BackupUiState.Success("安全副本恢复成功，应用正在重启…")
+                            kotlinx.coroutines.delay(900)
+                            smoothRestartApp(context)
                         } catch (e: Exception) {
                             uiState = BackupUiState.Error(e.message ?: "安全副本恢复失败")
                         }
@@ -833,11 +837,33 @@ fun CloudBackupScreen(
             confirmButton = {
                 Button(onClick = {
                     showRestoreDoneDialog = false
-                    (context as? android.app.Activity)?.finishAffinity()
-                    android.os.Process.killProcess(android.os.Process.myPid())
+                    smoothRestartApp(context)
                 }) { Text("关闭应用") }
             }
         )
+    }
+}
+
+/**
+ * 恢复完成后平滑重启：重新拉起启动页（新任务栈）并结束当前页面。
+ * 不直接 killProcess——那会让用户把「恢复成功后的进程退出」误读为崩溃，
+ * 也会让正在收流的旧 DAO 在杀进程前的一瞬触发已关闭连接异常。
+ * Room 单例在恢复时已 closeAndClear，重启后自然重新打开替换后的新数据库；
+ * 仅当无法拉起启动页时才退回「结束进程」的老行为。
+ */
+private fun smoothRestartApp(context: Context) {
+    val launched = runCatching {
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        }
+        if (launch != null) {
+            context.startActivity(launch)
+            true
+        } else false
+    }.getOrDefault(false)
+    (context as? android.app.Activity)?.finishAffinity()
+    if (!launched) {
+        android.os.Process.killProcess(android.os.Process.myPid())
     }
 }
 
