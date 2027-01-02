@@ -14,10 +14,54 @@ import androidx.compose.ui.unit.dp
 import com.superxyline.focustally.service.AiApiMode
 import com.superxyline.focustally.service.AiApiProtocol
 import com.superxyline.focustally.ui.TransactionViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import org.json.JSONObject
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 
 private data class ApiProfile(val key: String, val url: String, val model: String, val mode: AiApiMode)
+
+private val testHttpClient = OkHttpClient.Builder()
+    .callTimeout(45, TimeUnit.SECONDS)
+    .readTimeout(40, TimeUnit.SECONDS)
+    .build()
+
+/**
+ * 连通性测试（v26）：用当前编辑的配置（不必先保存）向模型发送一条最小请求，
+ * 返回成功摘要（耗时 / 模型回复）或抛出带原因的异常。
+ */
+private suspend fun testApiConnection(profile: ApiProfile): String = withContext(Dispatchers.IO) {
+    require(profile.key.isNotBlank()) { "请先填写 API Key" }
+    require(profile.model.isNotBlank()) { "请先填写模型名称" }
+    val body = AiApiProtocol.body(profile.mode, profile.model, "这是一次连通性测试。请只回复两个字：成功")
+    val request = AiApiProtocol.request(profile.url, profile.mode, profile.key, body)
+    val started = System.currentTimeMillis()
+    try {
+        testHttpClient.newCall(request).execute().use { response ->
+            val text = response.body?.string().orEmpty()
+            if (!response.isSuccessful) {
+                val detail = runCatching {
+                    JSONObject(text).optJSONObject("error")?.optString("message")
+                }.getOrNull()?.takeIf { it.isNotBlank() }
+                throw IllegalArgumentException(
+                    "HTTP ${response.code}" + (detail?.let { "：$it" } ?: "，请检查 API Key、模型名称与地址")
+                )
+            }
+            val reply = AiApiProtocol.text(text, profile.mode).trim()
+            val elapsed = (System.currentTimeMillis() - started) / 1000.0
+            "测试成功 · ${profile.model} · 耗时 ${"%.1f".format(elapsed)} 秒 · 模型回复：${reply.take(60).ifBlank { "(空)" }}"
+        }
+    } catch (e: IllegalArgumentException) {
+        throw e
+    } catch (e: java.net.SocketTimeoutException) {
+        throw IllegalArgumentException("请求超时（45 秒），请检查网络或 API 地址")
+    } catch (e: IOException) {
+        throw IllegalArgumentException("无法连接 API 服务，请检查地址与网络")
+    }
+}
 
 @Composable
 internal fun AIConfigScreen(viewModel: TransactionViewModel, startWithOcr: Boolean = false) {
@@ -45,6 +89,7 @@ internal fun AIConfigScreen(viewModel: TransactionViewModel, startWithOcr: Boole
             var draft by remember(saved) { mutableStateOf(saved) }
             var message by remember { mutableStateOf<String?>(null) }
             var isError by remember { mutableStateOf(false) }
+            var testing by remember { mutableStateOf(false) }
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -58,26 +103,55 @@ internal fun AIConfigScreen(viewModel: TransactionViewModel, startWithOcr: Boole
                 TextButton(enabled = !saving && other.key.isNotBlank(), onClick = { draft = other; message = null }) {
                     Text(if (ocr) "复制收支分析配置" else "复制 OCR 配置")
                 }
-                Button(enabled = !saving, onClick = {
-                    saving = true
-                    scope.launch {
-                        try {
-                            AiApiProtocol.endpoint(draft.url, draft.mode)
-                            require(draft.model.isNotBlank()) { "请填写模型名称" }
-                            viewModel.saveApiConfig(ocr, draft.key, draft.url, draft.model, draft.mode)
-                            isError = false
-                            message = "配置已保存"
-                        } catch (e: IllegalArgumentException) {
-                            isError = true
-                            message = e.message ?: "配置无效"
-                        } catch (_: IOException) {
-                            isError = true
-                            message = "无法保存配置，请重试"
-                        } finally {
-                            saving = false
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(enabled = !saving, onClick = {
+                        saving = true
+                        scope.launch {
+                            try {
+                                AiApiProtocol.endpoint(draft.url, draft.mode)
+                                require(draft.model.isNotBlank()) { "请填写模型名称" }
+                                viewModel.saveApiConfig(ocr, draft.key, draft.url, draft.model, draft.mode)
+                                isError = false
+                                message = "配置已保存"
+                            } catch (e: IllegalArgumentException) {
+                                isError = true
+                                message = e.message ?: "配置无效"
+                            } catch (_: IOException) {
+                                isError = true
+                                message = "无法保存配置，请重试"
+                            } finally {
+                                saving = false
+                            }
                         }
+                    }) { Text("保存配置") }
+                    OutlinedButton(
+                        enabled = !saving && !testing,
+                        onClick = {
+                            testing = true
+                            isError = false
+                            message = "测试中…"
+                            scope.launch {
+                                try {
+                                    message = testApiConnection(draft)
+                                } catch (e: IllegalArgumentException) {
+                                    isError = true
+                                    message = e.message ?: "测试失败"
+                                } catch (e: Exception) {
+                                    isError = true
+                                    message = "测试失败：${e.message ?: "未知错误"}"
+                                } finally {
+                                    testing = false
+                                }
+                            }
+                        },
+                    ) {
+                        if (testing) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Text(if (testing) "测试中…" else "测试连接")
                     }
-                }) { Text("保存配置") }
+                }
                 message?.let { Text(it, color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
             }
         }
