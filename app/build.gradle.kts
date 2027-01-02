@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.superxyline.tally"
+    namespace = "com.superxyline.focustally"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.superxyline.tally"
+        applicationId = "com.superxyline.focustally"
         minSdk = 26
         targetSdk = 34
         versionCode = providers.gradleProperty("appVersionCode").orNull?.let { value ->

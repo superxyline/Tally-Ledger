@@ -107,7 +107,7 @@
             android:name=".widget.WidgetClickReceiver"
             android:exported="false">
             <intent-filter>
-                <action android:name="com.superxyline.tally.widget.REFRESH" />
+                <action android:name="com.superxyline.focustally.widget.REFRESH" />
             </intent-filter>
         </receiver>
 

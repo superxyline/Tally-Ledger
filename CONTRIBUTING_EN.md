@@ -1,6 +1,6 @@
 # Contributing
 
-Issues and pull requests are welcome at [superxyline/Tally-Ledger](https://github.com/superxyline/Tally-Ledger).
+Issues and pull requests are welcome at [superxyline/FocusTally](https://github.com/superxyline/FocusTally).
 
 ## Workflow
 

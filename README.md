@@ -2,17 +2,17 @@
   <img src="README_FILES/logo.png" width="128" alt="专注记账应用图标">
 </p>
 
-<h1 align="center">专注记账 · Tally Ledger</h1>
+<h1 align="center">专注记账 · FocusTally</h1>
 
 <p align="center">
   <strong>把账记清楚，把数据留在自己手里。</strong><br>
   一款本地优先的 Android 开源记账与资产管理应用
 </p>
 
-> **来源与致谢**：本项目 fork 自 [Murchey/inkqilin-ledger](https://github.com/Murchey/inkqilin-ledger)（墨麒麟记账 · InkQilin Ledger），感谢原作者 Murchey 及上游贡献者的开源工作。上游项目的版权归原作者所有；本项目是遵循 [GNU GPL-3.0](LICENSE) 的衍生作品，所有修改同样以 GPL-3.0 许可证发布，完整源码公开于 [superxyline/Tally-Ledger](https://github.com/superxyline/Tally-Ledger)。依据 GPL-3.0，你可以自由使用、修改和再分发，但需保留相同的许可证与版权声明。
+> **来源与致谢**：本项目 fork 自 [Murchey/inkqilin-ledger](https://github.com/Murchey/inkqilin-ledger)（墨麒麟记账 · InkQilin Ledger），感谢原作者 Murchey 及上游贡献者的开源工作。上游项目的版权归原作者所有；本项目是遵循 [GNU GPL-3.0](LICENSE) 的衍生作品，所有修改同样以 GPL-3.0 许可证发布，完整源码公开于 [superxyline/FocusTally](https://github.com/superxyline/FocusTally)。依据 GPL-3.0，你可以自由使用、修改和再分发，但需保留相同的许可证与版权声明。
 >
 > **本 Fork 改动（v0.1.0）**：
-> - 应用更名为「专注记账」，包名改为 `com.superxyline.tally`，设计并启用新的应用图标
+> - 应用更名为「专注记账」，包名改为 `com.superxyline.focustally`，设计并启用新的应用图标
 > - 新增通知栏「快捷记账」快捷开关：点按读取当前支付/账单页面并弹出底部快捷记账弹窗，可预填金额、商户、分类与时间
 > - 移除原通知监听自动记账功能
 > - 扩充默认分类（餐饮、交通、购物、日用、服饰、居住、水电煤、通讯、娱乐、旅行、医疗、教育、运动、美容、宠物、数码、保险、育儿、会员订阅、其他；收入：工资、奖金、兼职、理财、报销、红包、退款、其他）及常用备注预设
@@ -32,13 +32,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/superxyline/Tally-Ledger/releases"><img src="https://img.shields.io/github/v/release/superxyline/Tally-Ledger?style=flat-square&label=release" alt="GitHub Release"></a>
+  <a href="https://github.com/superxyline/FocusTally/releases"><img src="https://img.shields.io/github/v/release/superxyline/FocusTally?style=flat-square&label=release" alt="GitHub Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License: GPL-3.0"></a>
   <a href="#环境要求"><img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+"></a>
   <a href="#技术栈"><img src="https://img.shields.io/badge/Kotlin-1.9.22-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin 1.9.22"></a>
 </p>
 
-专注记账（Tally Ledger，fork 自墨麒麟记账 · InkQilin Ledger）是一款开源的 Android 个人记账应用，使用 Kotlin、Jetpack Compose 与 Material 3 构建。它把日常收支、银行卡与资产、预算、周期账单、统计、人情账本和记账相册放在同一本账里，并可按需启用通知栏快捷记账、AI 收支分析与 OCR 批量识别。
+专注记账（FocusTally，fork 自墨麒麟记账 · InkQilin Ledger）是一款开源的 Android 个人记账应用，使用 Kotlin、Jetpack Compose 与 Material 3 构建。它把日常收支、银行卡与资产、预算、周期账单、统计、人情账本和记账相册放在同一本账里，并可按需启用通知栏快捷记账、AI 收支分析与 OCR 批量识别。
 
 项目坚持**本地优先**：没有账号体系、广告 SDK 或统计埋点，账本数据默认只保存在本机。基础版模式下，AI 不会参与账本流程；AI、OCR、云备份等联网能力只在你自行配置并主动触发时才会使用你指定的服务。
 
@@ -46,8 +46,8 @@
 
 ## 下载安装
 
-- [GitHub Releases](https://github.com/superxyline/Tally-Ledger/releases)（本项目唯一发布渠道）
-- 当前版本：**v0.1.0**，Release 资产为 `Tally-ledgerV0.1.0.apk`，最低支持 **Android 8.0（API 26）**
+- [GitHub Releases](https://github.com/superxyline/FocusTally/releases)（本项目唯一发布渠道）
+- 当前版本：**v0.1.0**（旧资产名 `Tally-ledgerV0.1.0.apk`；仓库改名 FocusTally 后新版本资产统一为 `FocusTallyV<版本>.apk`），最低支持 **Android 8.0（API 26）**
 
 > **签名与覆盖安装**：发布包使用仓库内**公开的 debug 签名**（`signing/public-debug.keystore`）。任何人都能生成同签名安装包，请从本项目官方 Release 下载。若设备上已安装其它签名的安装包，覆盖前请先备份数据；签名不一致时 Android 会要求卸载，而卸载会清除应用内数据。
 
@@ -108,7 +108,7 @@
 - **基础版 / 智能版**：基础版不显示智能分析入口；智能版开放 AI 分析入口；人情账本、记账相册、OCR、多币种可按需开关。
 - **外观**：浅色、深色或跟随系统；可自定义主题色、收入/支出颜色、首页背景与透明度、主币种卡片颜色。
 - **小组件与计算器**：记账概览、快捷记账与多功能计算器三个小组件，切换深浅色后同步刷新；内置复利、个税、储蓄目标、分期真实年化（APR）与定投计算器。
-- **更新检测**：仅使用本项目 GitHub 仓库 [superxyline/Tally-Ledger](https://github.com/superxyline/Tally-Ledger) 的 Releases 检查与下载更新，支持 GitHub 直连或代理源；可在设置中开启自动检查、修改更新仓库或手动检查。
+- **更新检测**：仅使用本项目 GitHub 仓库 [superxyline/FocusTally](https://github.com/superxyline/FocusTally) 的 Releases 检查与下载更新，支持 GitHub 直连或代理源；可在设置中开启自动检查、修改更新仓库或手动检查。
 
 ## 技术栈
 
@@ -124,8 +124,8 @@ Kotlin 1.9.22 · Jetpack Compose / Material 3 · Room 2.6.1 · DataStore · Navi
 ## 快速开始
 
 ~~~bash
-git clone https://github.com/superxyline/Tally-Ledger.git
-cd Tally-Ledger
+git clone https://github.com/superxyline/FocusTally.git
+cd FocusTally
 
 # 运行单元测试
 ./gradlew testDebugUnitTest
@@ -171,7 +171,7 @@ Windows 下请将 `./gradlew` 换为 `.\gradlew.bat`，也可以直接用 Androi
 
 ## 支持项目
 
-如果这个项目对你有帮助，欢迎给 [superxyline/Tally-Ledger](https://github.com/superxyline/Tally-Ledger) 点个 Star。也请感谢并支持上游原作者的项目：[Murchey/inkqilin-ledger](https://github.com/Murchey/inkqilin-ledger)。
+如果这个项目对你有帮助，欢迎给 [superxyline/FocusTally](https://github.com/superxyline/FocusTally) 点个 Star。也请感谢并支持上游原作者的项目：[Murchey/inkqilin-ledger](https://github.com/Murchey/inkqilin-ledger)。
 
 ## 许可证
 

@@ -4,7 +4,7 @@
     <application>
         <!-- 仅 debug 构建存在：Liquid Ink 组件真机样板页，供 adb 直接拉起验收 -->
         <activity
-            android:name="com.superxyline.tally.debug.LiquidSandboxActivity"
+            android:name="com.superxyline.focustally.debug.LiquidSandboxActivity"
             android:exported="true"
             android:label="Liquid Sandbox"
             android:theme="@style/Theme.TallyLedger" />

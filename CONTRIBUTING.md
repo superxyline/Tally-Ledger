@@ -1,6 +1,6 @@
 # 参与贡献
 
-欢迎向 [superxyline/Tally-Ledger](https://github.com/superxyline/Tally-Ledger) 提交 Issue 和 Pull Request。
+欢迎向 [superxyline/FocusTally](https://github.com/superxyline/FocusTally) 提交 Issue 和 Pull Request。
 
 ## 流程
 

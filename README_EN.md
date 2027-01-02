@@ -1,17 +1,17 @@
 <p align="center">
-  <img src="README_FILES/logo.png" width="128" alt="Tally Ledger app icon">
+  <img src="README_FILES/logo.png" width="128" alt="FocusTally app icon">
 </p>
 
-<h1 align="center">Tally Ledger (专注记账)</h1>
+<h1 align="center">FocusTally (专注记账)</h1>
 
 <p align="center">
   <strong>Keep your ledger clear. Keep your data yours.</strong><br>
   A local-first, open-source personal finance and asset app for Android
 </p>
 
-> **Origin & Acknowledgements**: This project is a fork of [Murchey/inkqilin-ledger](https://github.com/Murchey/inkqilin-ledger) (墨麒麟记账 · InkQilin Ledger). We sincerely thank the original author Murchey and all upstream contributors for their open-source work. Copyright of the upstream project remains with its original author. This fork is a derivative work distributed under [GNU GPL-3.0](LICENSE); all modifications are likewise licensed under GPL-3.0, and the complete source is public at [superxyline/Tally-Ledger](https://github.com/superxyline/Tally-Ledger). Under GPL-3.0 you are free to use, modify, and redistribute this software, provided you preserve the same license and copyright notices.
+> **Origin & Acknowledgements**: This project is a fork of [Murchey/inkqilin-ledger](https://github.com/Murchey/inkqilin-ledger) (墨麒麟记账 · InkQilin Ledger). We sincerely thank the original author Murchey and all upstream contributors for their open-source work. Copyright of the upstream project remains with its original author. This fork is a derivative work distributed under [GNU GPL-3.0](LICENSE); all modifications are likewise licensed under GPL-3.0, and the complete source is public at [superxyline/FocusTally](https://github.com/superxyline/FocusTally). Under GPL-3.0 you are free to use, modify, and redistribute this software, provided you preserve the same license and copyright notices.
 >
-> **Fork changes (v0.1.0)**: renamed to 专注记账 (Tally Ledger) with package `com.superxyline.tally` and a new app icon; added the notification-shade quick record tile with a bottom quick-entry sheet; removed notification-based automatic bookkeeping; expanded default categories, common note presets, currencies, bank issuers, and platform monthly-pay brands; update checks now use only this fork's GitHub repository (Gitee removed).
+> **Fork changes (v0.1.0)**: renamed to 专注记账 (FocusTally) with package `com.superxyline.focustally` and a new app icon; added the notification-shade quick record tile with a bottom quick-entry sheet; removed notification-based automatic bookkeeping; expanded default categories, common note presets, currencies, bank issuers, and platform monthly-pay brands; update checks now use only this fork's GitHub repository (Gitee removed).
 
 <p align="center">
   <a href="README.md">中文</a> ·
@@ -23,13 +23,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/superxyline/Tally-Ledger/releases"><img src="https://img.shields.io/github/v/release/superxyline/Tally-Ledger?style=flat-square&label=release" alt="GitHub Release"></a>
+  <a href="https://github.com/superxyline/FocusTally/releases"><img src="https://img.shields.io/github/v/release/superxyline/FocusTally?style=flat-square&label=release" alt="GitHub Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License: GPL-3.0"></a>
   <a href="#requirements"><img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+"></a>
   <a href="#tech-stack"><img src="https://img.shields.io/badge/Kotlin-1.9.22-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin 1.9.22"></a>
 </p>
 
-Tally Ledger (专注记账, forked from InkQilin Ledger) is an open-source Android personal finance app built with Kotlin, Jetpack Compose, and Material 3. It keeps everyday income and expenses, bank cards and assets, budgets, recurring bills, statistics, a relationship gift ledger, and a bookkeeping photo album in one ledger. A notification-shade quick record tile, AI analysis, and batch OCR can be enabled as needed.
+FocusTally (专注记账, forked from InkQilin Ledger) is an open-source Android personal finance app built with Kotlin, Jetpack Compose, and Material 3. It keeps everyday income and expenses, bank cards and assets, budgets, recurring bills, statistics, a relationship gift ledger, and a bookkeeping photo album in one ledger. A notification-shade quick record tile, AI analysis, and batch OCR can be enabled as needed.
 
 The project is **local-first**: there is no account system, ad SDK, or analytics, and ledger data is stored on your device by default. In Basic mode, AI is not part of the ledger flow; network features such as AI, OCR, and cloud backup only use services you configure and trigger yourself.
 
@@ -37,8 +37,8 @@ The project is **local-first**: there is no account system, ad SDK, or analytics
 
 ## Download
 
-- [GitHub Releases](https://github.com/superxyline/Tally-Ledger/releases) (the only release channel for this fork)
-- Current version: **v0.1.0**; release asset `Tally-ledgerV0.1.0.apk`; **Android 8.0 (API 26)** or later is required.
+- [GitHub Releases](https://github.com/superxyline/FocusTally/releases) (the only release channel for this fork)
+- Current version: **v0.1.0**; release asset `FocusTallyV0.1.0.apk`; **Android 8.0 (API 26)** or later is required.
 
 > **Signing and updates**: release APKs use the **public debug key** in this repository (`signing/public-debug.keystore`). Anyone can create an APK with the same signature; download from the official release above. If a differently signed build is installed, export or back up your data before switching: Android requires uninstalling it, which removes app data.
 
@@ -99,7 +99,7 @@ The project is **local-first**: there is no account system, ad SDK, or analytics
 - **Basic / Smart and feature switches**: Basic hides smart features, Smart exposes AI analysis; RenQing, bookkeeping album, OCR, and multi-currency can each be enabled or disabled.
 - **Appearance**: light, dark, or follow-system; custom primary color, income/expense colors, home background and opacity, and primary currency card color.
 - **Widgets and calculators**: overview, quick entry, and multi-tool calculator widgets refresh after theme changes; compound interest, Chinese personal income tax, savings goal, installment true APR, and DCA calculators are built in.
-- **Update checks**: releases are checked and downloaded only from this project's GitHub repository [superxyline/Tally-Ledger](https://github.com/superxyline/Tally-Ledger); optional automatic startup check, manual check, configurable repository, and GitHub proxy sources.
+- **Update checks**: releases are checked and downloaded only from this project's GitHub repository [superxyline/FocusTally](https://github.com/superxyline/FocusTally); optional automatic startup check, manual check, configurable repository, and GitHub proxy sources.
 
 ## Privacy and Data Safety
 
@@ -122,8 +122,8 @@ Kotlin 1.9.22 · Jetpack Compose / Material 3 · Room 2.6.1 · DataStore · Navi
 ## Quick Start
 
 ~~~bash
-git clone https://github.com/superxyline/Tally-Ledger.git
-cd Tally-Ledger
+git clone https://github.com/superxyline/FocusTally.git
+cd FocusTally
 
 # Unit tests
 ./gradlew testDebugUnitTest
@@ -157,12 +157,12 @@ Bug reports, feature suggestions, documentation fixes, and pull requests are wel
 
 ## Recent Updates
 
-- **v0.1.0 (2027-01-01)**: first open-source release of this fork. Based on upstream InkQilin Ledger with secondary development: renamed to Tally Ledger with a new icon, notification-shade quick record tile, automatic bookkeeping removed, expanded default categories/common notes/currencies/banks and monthly-pay platforms, and GitHub-only update repository.
+- **v0.1.0 (2027-01-01)**: first open-source release of this fork. Based on upstream InkQilin Ledger with secondary development: renamed to FocusTally with a new icon, notification-shade quick record tile, automatic bookkeeping removed, expanded default categories/common notes/currencies/banks and monthly-pay platforms, and GitHub-only update repository.
 - Upstream history (V1.8.x etc.) is available in [upstream Releases](https://github.com/Murchey/inkqilin-ledger/releases).
 
 ## Support
 
-If this fork helps you, please give [superxyline/Tally-Ledger](https://github.com/superxyline/Tally-Ledger) a star. Please also support and thank the upstream project: [Murchey/inkqilin-ledger](https://github.com/Murchey/inkqilin-ledger).
+If this fork helps you, please give [superxyline/FocusTally](https://github.com/superxyline/FocusTally) a star. Please also support and thank the upstream project: [Murchey/inkqilin-ledger](https://github.com/Murchey/inkqilin-ledger).
 
 ## License
 

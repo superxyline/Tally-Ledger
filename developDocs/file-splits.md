@@ -25,8 +25,8 @@
 
 ### 包结构调整
 
-- 新增包 `com.superxyline.tally.service.parser`
-- 删除 `com.superxyline.tally.service.NotificationParser`
+- 新增包 `com.superxyline.focustally.service.parser`
+- 删除 `com.superxyline.focustally.service.NotificationParser`
 - 调用点 `NotificationCaptureService` 改为 `service.parser.NotificationParser.Parse(...)`
 
 ### 验证

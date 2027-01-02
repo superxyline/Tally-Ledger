@@ -1,11 +1,11 @@
 blank_issues_enabled: false
 contact_links:
   - name: 贡献指南（中文）
-    url: https://github.com/superxyline/Tally-Ledger/blob/main/CONTRIBUTING.md
+    url: https://github.com/superxyline/FocusTally/blob/main/CONTRIBUTING.md
     about: 先 Issue、后提交 PR；包含分支、测试与贡献规范。
   - name: Contributing guide (English)
-    url: https://github.com/superxyline/Tally-Ledger/blob/main/CONTRIBUTING_EN.md
+    url: https://github.com/superxyline/FocusTally/blob/main/CONTRIBUTING_EN.md
     about: Issue-first workflow and pull request requirements.
   - name: 私密报告安全问题
-    url: https://github.com/superxyline/Tally-Ledger/security/advisories/new
+    url: https://github.com/superxyline/FocusTally/security/advisories/new
     about: 请勿在公开 Issue 中发布可利用细节、密钥或真实隐私数据。
