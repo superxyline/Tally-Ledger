@@ -13,6 +13,8 @@ internal fun transactionTypeLabel(type: TransactionType): String = when (type) {
     TransactionType.INCOME -> "收入"
     TransactionType.REPAYMENT -> "还款"
     TransactionType.TRANSFER -> "转账"
+    TransactionType.LEND -> "借出"
+    TransactionType.BORROW -> "借入"
 }
 
 /** 解析旧文件的 收入/支出 以及新文件的 还款/转账（也兼容枚举名，忽略大小写）。 */
@@ -24,6 +26,8 @@ internal fun parseTransactionType(raw: String): TransactionType? {
         "收入" -> TransactionType.INCOME
         "还款" -> TransactionType.REPAYMENT
         "转账" -> TransactionType.TRANSFER
+        "借出" -> TransactionType.LEND
+        "借入" -> TransactionType.BORROW
         else -> null
     }
 }

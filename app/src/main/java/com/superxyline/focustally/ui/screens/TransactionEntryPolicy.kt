@@ -5,12 +5,15 @@ import com.superxyline.focustally.data.Category
 import com.superxyline.focustally.data.TransactionType
 
 /**
- * 记账页主类型：用户可见的「还款/转账」入口同时承载还款与转账，默认落在还款。
+ * 记账页主类型：用户可见的「还款/转账」入口同时承载还款与转账，默认落在还款；
+ * 「借出/借入」与支出/收入并列，仅记录在案，不计入收支统计。
  * 保留 [transactionEntryTypes] 给账单导入编辑使用（那里没有转账状态机）。
  */
 internal val transactionPrimaryTypes = listOf(
     TransactionType.EXPENSE to "支出",
     TransactionType.INCOME to "收入",
+    TransactionType.LEND to "借出",
+    TransactionType.BORROW to "借入",
     TransactionType.REPAYMENT to "还款/转账",
 )
 
@@ -23,12 +26,18 @@ internal val repaymentTransferTypes = listOf(
 /** 转账账单固定分类（与信用卡还款一样是内置分类，不写入用户分类表）。 */
 internal val transferCategory = Category(name = "账户转账", icon = "🔄", type = TransactionType.TRANSFER)
 
+/** 借出/借入固定分类（内置，不写入用户分类表）。 */
+internal val lendCategory = Category(name = "借出", icon = "🤝", type = TransactionType.LEND)
+internal val borrowCategory = Category(name = "借入", icon = "🤲", type = TransactionType.BORROW)
+
 internal fun isRepaymentOrTransfer(type: TransactionType): Boolean =
     type == TransactionType.REPAYMENT || type == TransactionType.TRANSFER
 
 internal fun entryCategoriesFor(type: TransactionType, allCategories: List<Category>): List<Category> = when (type) {
     TransactionType.REPAYMENT -> listOf(creditRepaymentCategory)
     TransactionType.TRANSFER -> listOf(transferCategory)
+    TransactionType.LEND -> listOf(lendCategory)
+    TransactionType.BORROW -> listOf(borrowCategory)
     else -> allCategories.filter { it.type == type }
 }
 
@@ -36,6 +45,8 @@ internal fun entryCategoriesFor(type: TransactionType, allCategories: List<Categ
 internal fun defaultCategoryFor(type: TransactionType): String = when (type) {
     TransactionType.REPAYMENT -> creditRepaymentCategory.name
     TransactionType.TRANSFER -> transferCategory.name
+    TransactionType.LEND -> lendCategory.name
+    TransactionType.BORROW -> borrowCategory.name
     else -> ""
 }
 

@@ -34,7 +34,7 @@ class TransactionEntryPolicyTest {
     @Test
     fun primaryTabIsExactlyRepaymentTransferWithRepaymentAndTransferSecondaryChoices() {
         assertEquals(
-            listOf("支出", "收入", "还款/转账"),
+            listOf("支出", "收入", "借出", "借入", "还款/转账"),
             transactionPrimaryTypes.map { it.second },
         )
         assertEquals(

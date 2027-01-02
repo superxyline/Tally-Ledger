@@ -304,8 +304,6 @@ internal fun BankAccountEditor(
                 }
                 Text(
                     when (accountType) {
-                        BankAccountType.LOAN_OUT -> "借出账户记为资产：借出时从资金账户「转账」到这里，对方归还再「转账」回去，余额即未收回金额。"
-                        BankAccountType.LOAN_IN -> "借入账户记为负债：借款到账时「转账」到资金账户（余额变负），还钱时「转账」回来，负余额即未还欠款。"
                         BankAccountType.LOAN -> "贷款账户记为负债：欠款余额填负数（如 -800000 表示还欠 80 万）。建好账户后可在资产管理页创建还款计划，逐期记还贷。"
                         else -> "余额支持负数（信用卡欠款可填负值）。只需填写账户名称和余额，无需提供完整卡号或密码。"
                     },
@@ -403,7 +401,5 @@ internal fun BankAccountEditor(
 internal fun bankAccountTypeLabel(type: BankAccountType): String = when (type) {
     BankAccountType.DEBIT -> "储蓄卡"
     BankAccountType.CREDIT -> "信用卡"
-    BankAccountType.LOAN_OUT -> "借出"
-    BankAccountType.LOAN_IN -> "借入"
     BankAccountType.LOAN -> "贷款"
 }

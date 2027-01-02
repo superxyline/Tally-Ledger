@@ -253,6 +253,7 @@ fun AddTransactionScreen(
                                 val accentColor = when (t) {
                                     TransactionType.EXPENSE -> expenseColor
                                     TransactionType.INCOME -> incomeColor
+                                    TransactionType.LEND, TransactionType.BORROW -> palette.brand
                                     TransactionType.REPAYMENT, TransactionType.TRANSFER -> palette.brand
                                 }
                                 Box(
@@ -266,7 +267,7 @@ fun AddTransactionScreen(
                                                     TransactionType.TRANSFER -> selectTransfer()
                                                     else -> {
                                                         type = t
-                                                        category = ""
+                                                        category = defaultCategoryFor(t)
                                                         transferToAccountId = null
                                                     }
                                                 }
@@ -586,7 +587,22 @@ fun AddTransactionScreen(
                 }
             }
 
-            if (!isRepayment && !isTransfer) {
+            if (type == TransactionType.LEND || type == TransactionType.BORROW) {
+                item {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = if (type == TransactionType.LEND)
+                            "借出仅作记录，不计入支出统计；对方归还时记一笔收入即可。可关联账户让余额同步减少。"
+                        else
+                            "借入仅作记录，不计入收入统计；归还对方时记一笔支出即可。可关联账户让余额同步增加。",
+                        style = LiquidType.Caption,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = LiquidSpace.PagePadding)
+                    )
+                }
+            }
+
+            if (type == TransactionType.EXPENSE) {
                 item {
                     Spacer(modifier = Modifier.height(12.dp))
                     LiquidCard(
@@ -621,6 +637,42 @@ fun AddTransactionScreen(
                                     enabled = existingTransaction?.reimburseStatus != 2,
                                 )
                             }
+                            // 退款入口：仅编辑已有支出账单时可用
+                            if (existingTransaction != null) {
+                                val refundedState = remember { mutableStateOf<Double?>(null) }
+                                LaunchedEffect(existingTransaction.id) {
+                                    refundedState.value = runCatching { viewModel.sumRefundsOf(existingTransaction.id) }.getOrNull()
+                                }
+                                val refunded = refundedState.value ?: 0.0
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = if (refunded > 0)
+                                            "已退 ${existingTransaction.currency} ${FormatMoney(refunded)}"
+                                        else "无退款记录",
+                                        style = LiquidType.Caption,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    TextButton(onClick = { showRefundDialog = true }) {
+                                        Text("记退款", style = LiquidType.Chip, color = palette.brand)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (!isRepayment && !isTransfer) {
+                item {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    LiquidCard(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = LiquidSpace.PagePadding),
+                        material = LiquidMaterial.Glass,
+                        size = LiquidSize.Sm,
+                        isDark = isDark
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             // 标签输入 + 历史标签
                             OutlinedTextField(
                                 value = tagsText,
@@ -654,27 +706,6 @@ fun AddTransactionScreen(
                                             },
                                             label = { Text(tag, style = LiquidType.Caption) },
                                         )
-                                    }
-                                }
-                            }
-                            // 退款入口：仅编辑已有支出账单时可用
-                            if (existingTransaction != null && type == TransactionType.EXPENSE) {
-                                val refundedState = remember { mutableStateOf<Double?>(null) }
-                                LaunchedEffect(existingTransaction.id) {
-                                    refundedState.value = runCatching { viewModel.sumRefundsOf(existingTransaction.id) }.getOrNull()
-                                }
-                                val refunded = refundedState.value ?: 0.0
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = if (refunded > 0)
-                                            "已退 ${existingTransaction.currency} ${FormatMoney(refunded)}"
-                                        else "无退款记录",
-                                        style = LiquidType.Caption,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    TextButton(onClick = { showRefundDialog = true }) {
-                                        Text("记退款", style = LiquidType.Chip, color = palette.brand)
                                     }
                                 }
                             }
@@ -790,7 +821,7 @@ fun AddTransactionScreen(
                             val savedCategory = if (isTransfer) transferCategory.name else category
                             val savedDestination = if (isTransfer) transferToAccountId else null
                             val savedReimburse = when {
-                                !isTransfer && reimburseEnabled -> if (existingTransaction?.reimburseStatus == 2) 2 else 1
+                                type == TransactionType.EXPENSE && reimburseEnabled -> if (existingTransaction?.reimburseStatus == 2) 2 else 1
                                 else -> 0
                             }
                             val savedTags = if (isTransfer) "" else tagsText.split(',')

@@ -261,7 +261,8 @@ internal fun BuildPeriodSummary(
             TransactionType.INCOME -> income += transaction.amount
             TransactionType.EXPENSE -> expense += transaction.amount
             // 还款只是信用卡余额回补、转账只是账户间挪动，都不计入普通收入/支出
-            TransactionType.REPAYMENT, TransactionType.TRANSFER -> Unit
+            // 借出/借入仅记录在案，同样不计入收支统计
+            TransactionType.REPAYMENT, TransactionType.TRANSFER, TransactionType.LEND, TransactionType.BORROW -> Unit
         }
     }
     return PeriodSummary(transactions = transactions, income = income, expense = expense)
@@ -337,7 +338,7 @@ internal fun BuildDayTransactionGroups(
                 when (transaction.type) {
                     TransactionType.INCOME -> income += transaction.amount
                     TransactionType.EXPENSE -> expense += transaction.amount
-                    TransactionType.REPAYMENT, TransactionType.TRANSFER -> Unit
+                    TransactionType.REPAYMENT, TransactionType.TRANSFER, TransactionType.LEND, TransactionType.BORROW -> Unit
                 }
             }
             DayTransactionGroup(
@@ -372,12 +373,15 @@ internal fun BuildCurrencySummaries(
     val summaries = linkedMapOf<String, CurrencyPeriodSummary>()
     transactions.forEach { transaction ->
         // 还款与转账不计入任何币种的普通收支合计，也不单独生成币种汇总
-        if (transaction.type == TransactionType.REPAYMENT || transaction.type == TransactionType.TRANSFER) return@forEach
+        // 借出/借入同样不计入
+        if (transaction.type == TransactionType.REPAYMENT || transaction.type == TransactionType.TRANSFER ||
+            transaction.type == TransactionType.LEND || transaction.type == TransactionType.BORROW
+        ) return@forEach
         val current = summaries[transaction.currency] ?: CurrencyPeriodSummary()
         val updated = when (transaction.type) {
             TransactionType.INCOME -> current.copy(income = current.income + transaction.amount)
             TransactionType.EXPENSE -> current.copy(expense = current.expense + transaction.amount)
-            TransactionType.REPAYMENT, TransactionType.TRANSFER -> current
+            TransactionType.REPAYMENT, TransactionType.TRANSFER, TransactionType.LEND, TransactionType.BORROW -> current
         }
         summaries[transaction.currency] = updated
     }

@@ -5,7 +5,11 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 enum class TransactionType {
-    EXPENSE, INCOME, REPAYMENT, TRANSFER
+    EXPENSE, INCOME, REPAYMENT, TRANSFER,
+    /** 借出：把钱借给别人，仅记录在案，不计入支出统计；关联账户时余额相应减少。 */
+    LEND,
+    /** 借入：向别人借钱，仅记录在案，不计入收入统计；关联账户时余额相应增加。 */
+    BORROW,
 }
 
 /** 报销状态：不涉及（默认）/ 待报销 / 已报销。 */

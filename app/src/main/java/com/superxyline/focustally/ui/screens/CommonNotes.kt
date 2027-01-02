@@ -179,6 +179,7 @@ internal object CommonNotePresets {
         return when (type) {
             TransactionType.INCOME -> incomeGeneral
             TransactionType.EXPENSE -> expenseGeneral
+            TransactionType.LEND, TransactionType.BORROW -> expenseGeneral
             TransactionType.REPAYMENT, TransactionType.TRANSFER -> expenseGeneral
         }
     }

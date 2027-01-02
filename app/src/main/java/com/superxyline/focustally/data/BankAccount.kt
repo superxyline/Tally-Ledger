@@ -5,22 +5,15 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 /**
- * 账户类型（钱迹式借贷模型）：
+ * 账户类型：
  * - DEBIT/CREDIT：普通资金账户。
- * - LOAN_OUT（借出资产）：借给他人。借出 = TRANSFER 资金账户→本账户（余额上升）；
- *   对方归还 = TRANSFER 本账户→资金账户；利息收入 = INCOME 关联本账户。
- * - LOAN_IN（借入负债）：向他人借款。到账 = TRANSFER 本账户→资金账户（余额变负）；
- *   还款 = TRANSFER 资金账户→本账户（负值归零）。
- * - LOAN（贷款负债）：房贷/车贷等分期贷款，通常配套 [LoanPlan] 还款计划。
- *   负余额表示尚未偿还的欠款。
+ * - LOAN（贷款负债）：房贷/车贷等分期贷款，配套 [LoanPlan] 还款计划。
+ *   负余额表示尚未偿还的欠款。借出/借入不走账户，直接在记一笔里选择类型记录。
  */
-enum class BankAccountType { DEBIT, CREDIT, LOAN_OUT, LOAN_IN, LOAN }
+enum class BankAccountType { DEBIT, CREDIT, LOAN }
 
 /** 负债类账户：余额 ≤ 0，展示为「欠款」。 */
-val BankAccountType.isDebt: Boolean get() = this == BankAccountType.LOAN_IN || this == BankAccountType.LOAN
-
-/** 借贷类账户（借出/借入/贷款）：不允许被记为普通支出/收入账户的默认候选之外的特殊语义见 UI。 */
-val BankAccountType.isLending: Boolean get() = this != BankAccountType.DEBIT && this != BankAccountType.CREDIT
+val BankAccountType.isDebt: Boolean get() = this == BankAccountType.LOAN
 
 @Entity(tableName = "bank_accounts", indices = [androidx.room.Index(value = ["exportKey"], unique = true)])
 data class BankAccount(

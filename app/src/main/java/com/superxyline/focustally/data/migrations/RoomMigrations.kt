@@ -428,6 +428,20 @@ object RoomMigrations {
         }
     }
 
+    /**
+     * 借出/借入改为「记一笔」里的独立类型（LEND/BORROW），不再使用虚拟账户：
+     * 清理旧方案创建的 LOAN_OUT/LOAN_IN 账户并解除所有流水引用；
+     * 借贷记录本身始终通过类型为 LEND/BORROW 的交易表达。
+     */
+    private val MIGRATION_26_27 = object : Migration(26, 27) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("UPDATE transactions SET bankAccountId = NULL WHERE bankAccountId IN (SELECT id FROM bank_accounts WHERE type IN ('LOAN_OUT', 'LOAN_IN'))")
+            db.execSQL("UPDATE transactions SET transferToAccountId = NULL WHERE transferToAccountId IN (SELECT id FROM bank_accounts WHERE type IN ('LOAN_OUT', 'LOAN_IN'))")
+            db.execSQL("DELETE FROM notification_account_routes WHERE accountId IN (SELECT id FROM bank_accounts WHERE type IN ('LOAN_OUT', 'LOAN_IN'))")
+            db.execSQL("DELETE FROM bank_accounts WHERE type IN ('LOAN_OUT', 'LOAN_IN')")
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_2_3,
         MIGRATION_3_4,
@@ -453,5 +467,6 @@ object RoomMigrations {
         MIGRATION_23_24,
         MIGRATION_24_25,
         MIGRATION_25_26,
+        MIGRATION_26_27,
     )
 }

@@ -52,8 +52,8 @@ internal fun LoanPlansEntryCard(onOpen: () -> Unit) {
         .fillMaxWidth()
         .padding(horizontal = LiquidSpace.PagePadding)) {
         ListItem(
-            headlineContent = { Text("借出 / 借入与贷款计划") },
-            supportingContent = { Text("借出借入用账户转账记录，房贷车贷建还款计划逐期记还贷") },
+            headlineContent = { Text("贷款计划") },
+            supportingContent = { Text("房贷车贷建还款计划，逐期记还贷、支持提前还款") },
             leadingContent = {
                 Box(
                     Modifier.size(38.dp).background(color = scheme.primary.copy(alpha = 0.14f), shape = CircleShape),

@@ -50,6 +50,10 @@ internal fun bankBalanceTotals(rows: List<BankAccountBalance>): List<BankBalance
 internal fun bankBalanceCaption(accountCount: Int, creditCount: Int): String =
     if (creditCount > 0) "共 $accountCount 张卡 · 含 $creditCount 张信用卡" else "共 $accountCount 张卡"
 
+/** 主卡币种选择：默认人民币 CNY 优先；本机没有 CNY 账户时才回退到余额最高的币种。 */
+internal fun pickMainCurrencyTotal(totals: List<BankBalanceCurrencyTotal>): BankBalanceCurrencyTotal? =
+    totals.firstOrNull { it.currency == "CNY" } ?: totals.firstOrNull()
+
 @Composable
 internal fun BankAccountsSection(
     viewModel: TransactionViewModel,
@@ -107,7 +111,8 @@ private fun BankBalanceSummaryCard(
     val palette = LiquidColors.of(isDark)
     val scheme = MaterialTheme.colorScheme
     val symbolOf: (String) -> String = { code -> currencySymbolOf(code, currencies) }
-    val main = totals.firstOrNull()
+    // 主金额默认人民币 CNY：即便美元等外币余额更高，也不抢占主卡位（多币种仍在下方逐行列出）
+    val main = pickMainCurrencyTotal(totals)
     val mainBalance = main?.balance ?: 0.0
     val creditCount = totals.sumOf { it.creditCount }
 
@@ -173,8 +178,6 @@ internal fun bankAccountSubtitle(account: BankAccount): String =
     listOfNotNull(
         when (account.type) {
             BankAccountType.CREDIT -> "信用卡"
-            BankAccountType.LOAN_OUT -> "借出资产"
-            BankAccountType.LOAN_IN -> "借入负债"
             BankAccountType.LOAN -> "贷款负债"
             else -> null
         },

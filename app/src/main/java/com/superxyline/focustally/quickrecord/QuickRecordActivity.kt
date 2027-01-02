@@ -344,8 +344,6 @@ private fun QuickRecordSheet(
                         bankAccounts.forEach { row ->
                             val suffix = when (row.account.type) {
                                 com.superxyline.focustally.data.BankAccountType.CREDIT -> "信用卡"
-                                com.superxyline.focustally.data.BankAccountType.LOAN_OUT -> "借出"
-                                com.superxyline.focustally.data.BankAccountType.LOAN_IN -> "借入"
                                 com.superxyline.focustally.data.BankAccountType.LOAN -> "贷款"
                                 else -> "储蓄卡"
                             }

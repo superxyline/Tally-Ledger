@@ -358,4 +358,7 @@ internal fun transactionAmountStyle(
     TransactionType.EXPENSE -> TransactionAmountStyle("-", expenseColor)
     TransactionType.REPAYMENT -> TransactionAmountStyle("+", repaymentColor)
     TransactionType.TRANSFER -> TransactionAmountStyle("", transferColor)
+    // 借出 = 资金流出、借入 = 资金流入（仅记录在案，不计入收支统计）
+    TransactionType.LEND -> TransactionAmountStyle("-", expenseColor)
+    TransactionType.BORROW -> TransactionAmountStyle("+", incomeColor)
 }
